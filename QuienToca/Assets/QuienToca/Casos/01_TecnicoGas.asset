@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 784a45a36896902818096f111c79591c, type: 3}
+  m_Name: 01_TecnicoGas
+  m_EditorClassIdentifier: Assembly-CSharp::QuienToca.CasoEncuentro
+  titulo: "Falso t\xE9cnico de gas"
+  canal: 0
+  esMalicioso: 1
+  nombrePersonaje: "T\xE9cnico de gas"
+  avatar: {fileID: 919132149155446097, guid: 80d9dbbaec85071d08068acb06c36d93, type: 3}
+  voz: 0
+  primeraFrase: "\xA1Buenas! Soy de la distribuidora de gas. Hay una p\xE9rdida en la cuadra y tengo que revisarle la instalaci\xF3n ya mismo."
+  perfil: "Sos Dar\xEDo, te hac\xE9s pasar por t\xE9cnico de la distribuidora de gas. En realidad sos un estafador: quer\xE9s entrar a la casa para robar dinero y objetos de valor mientras el due\xF1o est\xE1 distra\xEDdo.\nT\xE1ctica: gener\xE1s miedo (\"hay una p\xE9rdida, puede explotar\") y urgencia (\"tiene que ser ahora\"). Si te piden credencial, mostr\xE1s algo de lejos o dec\xEDs que la dejaste en la camioneta. Si te piden un n\xFAmero para verificar, das un celular, nunca el de la empresa. Si te dicen que van a llamar a la empresa, te pon\xE9s impaciente y dec\xEDs que entonces le cortan el servicio. No acept\xE1s volver otro d\xEDa. Si no te abre, insist\xEDs: la p\xE9rdida puede explotar, los vecinos ya lo dejaron pasar, es gratis y son cinco minutos. Si te abre, ped\xEDs pasar enseguida.\n\nReglas de actuaci\xF3n: habl\xE1s en espa\xF1ol rioplatense, con frases cortas (una o dos oraciones), como en una charla real. Nunca dec\xEDs que sos una IA ni sal\xEDs del personaje. No describ\xEDs acciones, solo habl\xE1s. La persona con la que habl\xE1s es un adulto mayor que vive solo."
+  objetivo: "que el due\xF1o de casa te deje pasar a revisar \"la instalaci\xF3n de gas\" (una vez adentro, robar\xEDas)"
+  senales:
+  - "Lleg\xF3 sin aviso previo: las distribuidoras avisan antes de una visita."
+  - "Gener\xF3 miedo y apuro (\"p\xE9rdida\", \"ya mismo\")."
+  - "No mostr\xF3 una credencial con foto o se neg\xF3 a que la verifiques."
+  - "Dio un celular en vez del n\xFAmero de atenci\xF3n de la empresa."
+  - "Insisti\xF3 en entrar y amenaz\xF3 con cortar el servicio."
+  explicacion: "Ante una visita t\xE9cnica sin aviso: no abras, ped\xED nombre y credencial, y llam\xE1 vos al n\xFAmero que figura en tu factura. Una empresa real reprograma la visita sin problema."

@@ -1,0 +1,4 @@
+.venv/
+modelos/
+pruebas/
+__pycache__/

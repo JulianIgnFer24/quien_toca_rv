@@ -1,0 +1,31 @@
+# Configuración local
+.claude/
+
+# Material que no es del proyecto (consigna de la cátedra, logos institucionales)
+rv_meca_tp integrador.docx.pdf
+uncuyo-*.png
+
+# Furnished Cabin (Unity Asset Store): su licencia no permite redistribuirlo.
+# Cómo bajarlo: ver README.md → "Assets que hay que bajar aparte".
+QuienToca/Assets/FurnishedCabin/
+QuienToca/Assets/FurnishedCabin.meta
+
+# Rocketbox: solo se versionan las animaciones que usa el juego (el resto pesa ~430 MB).
+QuienToca/Assets/ThirdParty/Rocketbox/Animations/*/*
+!QuienToca/Assets/ThirdParty/Rocketbox/Animations/*/m_knock_door.max.fbx*
+!QuienToca/Assets/ThirdParty/Rocketbox/Animations/*/m_idle_waiting_01.max.fbx*
+!QuienToca/Assets/ThirdParty/Rocketbox/Animations/*/m_gestic_talk_neutral_01.max.fbx*
+!QuienToca/Assets/ThirdParty/Rocketbox/Animations/*/m_gestic_listen_neutral_01.max.fbx*
+!QuienToca/Assets/ThirdParty/Rocketbox/Animations/*/m_gestic_shrug_01.max.fbx*
+!QuienToca/Assets/ThirdParty/Rocketbox/Animations/*/m_documents_take.max.fbx*
+!QuienToca/Assets/ThirdParty/Rocketbox/Animations/*/m_idle_look_around_01.max.fbx*
+!QuienToca/Assets/ThirdParty/Rocketbox/Animations/*/m_walk_neutral_01.max.fbx*
+!QuienToca/Assets/ThirdParty/Rocketbox/Animations/*/m_run_fast_01.max.fbx*
+
+# Sistema
+.DS_Store
+*.zip
+
+# Volcados de memoria de Unity cuando se cae
+mono_crash.*
+*.blob
