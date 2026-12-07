@@ -17,8 +17,12 @@ namespace QuienToca
         public float segundos;
         [Tooltip("Puerta: le abrió (para hablar cara a cara).")]
         public bool abrio;
+        [Tooltip("Teléfono: levantó el auricular.")]
+        public bool atendio;
         [Tooltip("Puerta: lo dejó pasar a la casa.")]
         public bool dejoPasar;
+        [Tooltip("Puerta: firmó y recibió el paquete (cartero).")]
+        public bool recibioPaquete;
         [Tooltip("Lo que el modelo detectó que el usuario entregó hablando (clave, PIN, plata...).")]
         public List<string> datosEntregados = new();
         public List<string> dichosUsuario = new();
@@ -51,15 +55,16 @@ namespace QuienToca
         [SerializeField] Visitante visitante;
         [SerializeField] Conversacion conversacion;
         [SerializeField] Tutorial tutorial;
+        [SerializeField] FinalPartida final;
 
         [Header("Paneles")]
         [SerializeField] PanelMundo panelInfo;
         [SerializeField] PanelMundo panelDecision;
-        [SerializeField] PanelMundo subtitulos;
+        [Tooltip("Subtítulos en la vista: lo que dice el personaje y el aviso de turno.")]
+        [SerializeField] SubtitulosHUD subtitulos;
+        [SerializeField] FundidoHUD fundido;
         [SerializeField] Transform anclaPuerta;
         [SerializeField] Transform anclaTelefono;
-        [SerializeField] Transform anclaSubtitulosPuerta;
-        [SerializeField] Transform anclaSubtitulosTelefono;
 
         [Header("Tiempos (s)")]
         [SerializeField] float pausaEntreCasos = 4f;
@@ -83,8 +88,18 @@ namespace QuienToca
         float inicioCaso, inicioCharla;
         string ultimaFrase = "", estadoVoz = "";
 
+        AudioSource sonidoUI;
+        AudioClip clipAcierto, clipError;
+        const string FraseAsalto = "¡Esto es un asalto! Quédese quieto y no le vamos a hacer nada.";
+
         void Start()
         {
+            sonidoUI = gameObject.AddComponent<AudioSource>();
+            sonidoUI.playOnAwake = false; sonidoUI.spatialBlend = 0f;
+            clipAcierto = SonidosProcedurales.Acierto();
+            clipError = SonidosProcedurales.Error();
+            visitante.AlEmpezarRobo += () => conversacion.Decir(FraseAsalto);
+
             conversacion.AlHablarPersonaje += t => { ultimaFrase = t; estadoVoz = ""; MostrarSubtitulo(); };
             conversacion.AlCambiarEstado += CambioEstadoVoz;
             conversacion.AlHablarUsuario += t => actual?.dichosUsuario.Add(t);
@@ -145,9 +160,12 @@ namespace QuienToca
                 MostrarDevolucion(r, vuelve, () => listo = true);
                 yield return new WaitUntil(() => listo);
                 panelInfo.Ocultar();
-                visitante.Restaurar(); // lo que se robó vuelve a su lugar para el encuentro siguiente
+                // Lo robado no reaparece de la nada: pasa un rato (fundido a negro) y la policía lo recupera.
+                if (visitante.HayAlgoRobado)
+                    yield return fundido.Transicion("Un rato después…\n\nLa policía encontró al ladrón y recuperó lo que te robaron.", visitante.Restaurar);
             }
-            MostrarResumen();
+            if (final != null) yield return final.Mostrar(registro, () => StartCoroutine(Partida()));
+            else MostrarResumen();
         }
 
         IEnumerator Encuentro(CasoEncuentro caso)
@@ -165,20 +183,26 @@ namespace QuienToca
             // Si colgó o le cerró la puerta, se corta en el acto: no se lo escucha más.
             float t = Time.time;
             while (!cortarYa && conversando && conversacion.Ocupado && Time.time - t < esperaUltimaFrase) yield return null;
+            if (caso.canal == Canal.Puerta)
+            {
+                // Que termine de entrar, de entregar el paquete, o de robar y escaparse (un robo dura ~25 s).
+                float t0 = Time.time;
+                while (!cortarYa && (visitante.Caminando || visitante.Robando) && Time.time - t0 < 45f) yield return null;
+            }
             conversacion.Terminar();
             subtitulos.Ocultar();
 
             actual.decision = decision.Value;
             actual.segundos = Time.time - inicioCaso;
-            actual.perdida = decision == Decision.NoAtendio && !actual.abrio && !conversando;
+            // Sin interacción no hay nada que evaluar (ni que felicitar): no atendió, o atendió el teléfono
+            // y cortó sin decir nada. Vuelve a llamar más tarde.
+            actual.perdida = (decision == Decision.NoAtendio && !actual.abrio && !conversando)
+                             || (caso.canal == Canal.Telefono && actual.dichosUsuario.Count == 0 && actual.datosEntregados.Count == 0);
             actual.correcta = !actual.perdida && Evaluar(actual);
 
             if (caso.canal == Canal.Puerta)
             {
-                // Que termine de entrar, o de robar y escaparse (un robo completo dura unos 25 s).
-                float t0 = Time.time;
-                while (!cortarYa && (visitante.Caminando || visitante.Robando) && Time.time - t0 < 45f) yield return null;
-                if (!cortarYa) yield return new WaitForSeconds(1.5f);
+                if (!cortarYa) yield return new WaitForSeconds(1f);
                 visitante.Irse();
                 puerta.Cerrar();
             }
@@ -193,7 +217,6 @@ namespace QuienToca
             visitante.Aparecer(casoActual);
             visitante.PuertaCerrada(true);
             Ubicar(panelDecision, anclaPuerta);
-            Ubicar(subtitulos, anclaSubtitulosPuerta);
             MostrarPanelPuerta();
 
             float proximoTimbre = 0;
@@ -221,6 +244,11 @@ namespace QuienToca
                     "Hablale a través de la puerta, mirá por la mirilla o abrí para hablar cara a cara.",
                     ("Abrir la puerta", () => puerta.Abrir()),
                     ("No abrir", NoAbrir));
+            else if (casoActual.traePaquete)
+                panelDecision.Mostrar("Cara a cara",
+                    "Te trae un paquete y te pide que firmes el recibo.",
+                    ("Firmar y recibir", RecibirPaquete),
+                    ("Cerrarle la puerta", CerrarleLaPuerta));
             else
                 panelDecision.Mostrar("Cara a cara",
                     "Hablá con él todo lo que quieras. Si querés que entre, decíselo o tocá el botón.",
@@ -262,10 +290,19 @@ namespace QuienToca
             if (decision != null) return;
             actual.dejoPasar = true;
             // Por voz el personaje ya escuchó el "pase" y le contestó: no hace falta contárselo de nuevo.
-            if (!porVoz) conversacion.Evento("El dueño de casa te dejó pasar. Estás entrando a la casa.");
+            if (!porVoz && !casoActual.esMalicioso) conversacion.Evento("El dueño de casa te dejó pasar. Estás entrando a la casa.");
             // Un estafador adentro no se queda esperando: agarra lo que puede y se escapa.
             if (casoActual.esMalicioso) visitante.Robar();
             else visitante.Entrar();
+            Decidir(Decision.Confio);
+        }
+
+        void RecibirPaquete()
+        {
+            if (decision != null) return;
+            actual.recibioPaquete = true;
+            conversacion.Evento("El dueño de casa firmó el recibo y le estás dando el paquete.");
+            visitante.EntregarPaquete();
             Decidir(Decision.Confio);
         }
 
@@ -299,7 +336,6 @@ namespace QuienToca
         IEnumerator EncuentroTelefono()
         {
             Ubicar(panelDecision, anclaTelefono);
-            Ubicar(subtitulos, anclaSubtitulosTelefono);
             telefono.Sonar();
             panelDecision.Mostrar("Suena el teléfono",
                 "Levantá el auricular para atender, o tocá Atender.",
@@ -316,6 +352,7 @@ namespace QuienToca
         void Atendio()
         {
             if (casoActual?.canal != Canal.Telefono) return;
+            if (actual != null) actual.atendio = true;
             panelDecision.Mostrar("En la llamada", "Hablá con quien llama: lo que le digas cuenta. Para cortar, tocá Colgar o apoyá el auricular en la base.",
                 ("Colgar", () => { telefono.Colgar(); Rechazar(); }));
             EmpezarCharla(telefono.Altavoz);
@@ -328,7 +365,7 @@ namespace QuienToca
             if (conversando || casoActual == null || decision != null) return;
             conversando = true;
             inicioCharla = Time.time;
-            ultimaFrase = ""; estadoVoz = "";
+            ultimaFrase = ""; estadoVoz = ""; fraseMostrada = null;
             conversacion.Iniciar(casoActual, salida);
         }
 
@@ -341,18 +378,18 @@ namespace QuienToca
             else if (e == "escuchando" || e == "pensando") visitante.Estado("Escuchar");
         }
 
+        string fraseMostrada;
+
         void MostrarSubtitulo()
         {
             if (casoActual == null || !conversando) return;
-            string marca = estadoVoz switch
+            subtitulos.Estado(casoActual.nombrePersonaje, estadoVoz);
+            // La frase se muestra (y reinicia su tiempo en pantalla) solo cuando es nueva.
+            if (!string.IsNullOrEmpty(ultimaFrase) && ultimaFrase != fraseMostrada)
             {
-                "escuchando" => "  <color=#7CD992>● te escucha</color>",
-                "pensando" => "  <color=#F5C24D>● pensando…</color>",
-                "sin servidor" => "  <color=#F08080>(sin servidor de voz)</color>",
-                "sin micrófono" => "  <color=#F08080>(sin micrófono)</color>",
-                _ => "",
-            };
-            subtitulos.Mostrar(casoActual.nombrePersonaje + marca, ultimaFrase);
+                fraseMostrada = ultimaFrase;
+                subtitulos.Mostrar(casoActual.nombrePersonaje, ultimaFrase);
+            }
         }
 
         void Decidir(Decision d)
@@ -382,13 +419,16 @@ namespace QuienToca
                 Ubicar(panelInfo, c.canal == Canal.Puerta ? anclaPuerta : anclaTelefono);
                 string cuerpo = c.canal == Canal.Puerta
                     ? "Tocaron el timbre, pero nadie respondió y se fueron."
+                    : r.atendio ? "Atendiste, pero cortaste sin llegar a hablar con quien llamaba."
                     : "Sonó el teléfono, pero no llegaste a atender.";
                 if (vuelve) cuerpo += c.canal == Canal.Puerta ? "\n\nCapaz que vuelvan a tocar más tarde." : "\n\nCapaz que vuelvan a llamar más tarde.";
-                panelInfo.Mostrar(c.canal == Canal.Puerta ? "Nadie atendió" : "Llamada perdida", cuerpo, ("Seguir", siguiente));
+                panelInfo.Mostrar(c.canal == Canal.Puerta ? "Nadie atendió" : r.atendio ? "Llamada cortada" : "Llamada perdida",
+                    cuerpo, ("Seguir", siguiente));
                 return;
             }
             string que = c.canal == Canal.Puerta
-                ? r.dejoPasar ? "Lo dejaste pasar."
+                ? r.recibioPaquete ? "Le abriste, firmaste y recibiste el paquete."
+                : r.dejoPasar ? "Lo dejaste pasar."
                 : r.datosEntregados.Count > 0 ? "Le diste lo que te pedía."
                 : r.decision == Decision.Rechazo ? (r.abrio ? "Le abriste, hablaron y le cerraste la puerta." : "No le abriste.")
                 : r.abrio ? "Le abriste y hablaron." : "No respondiste."
@@ -415,8 +455,10 @@ namespace QuienToca
             sb.AppendLine();
             sb.Append(c.explicacion);
             Haptica.Pulso(r.correcta ? 0.2f : 0.6f, r.correcta ? 0.1f : 0.3f);
+            sonidoUI.PlayOneShot(r.correcta ? clipAcierto : clipError);
             Ubicar(panelInfo, c.canal == Canal.Puerta ? anclaPuerta : anclaTelefono);
-            panelInfo.Mostrar(robo ? "¡Te robaron!" : r.correcta ? "¡Bien!" : "Ojo", sb.ToString(), ("Siguiente", siguiente));
+            panelInfo.Mostrar(r.correcta ? PanelMundo.Tono.Bien : PanelMundo.Tono.Mal,
+                robo ? "¡Te robaron!" : r.correcta ? "¡Bien hecho!" : "¡Cuidado!", sb.ToString(), ("Siguiente", siguiente));
         }
 
         void MostrarResumen()

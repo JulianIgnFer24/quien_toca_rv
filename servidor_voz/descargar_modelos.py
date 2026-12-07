@@ -7,7 +7,7 @@ Todos vienen de las releases de sherpa-onnx (k2-fsa), ya convertidos a ONNX:
   - NVIDIA Parakeet TDT 0.6B v3 (int8) ........ transcripción (multilingüe, incluye español)
   - Piper es_AR-daniela-high .................. voz femenina (acento rioplatense)
   - Piper es_MX-ald-medium .................... voz masculina
-  - Piper es_ES-davefx, es_MX-claude, es_ES-miro, es_ES-sharvard ... más voces, una por personaje
+  - Piper es_ES-davefx, es_ES-miro, es_ES-sharvard, es_ES-carlfm ... más voces, una por personaje
 """
 import pathlib
 import tarfile
@@ -23,7 +23,7 @@ ARCHIVOS = [
     "tts-models/vits-piper-es_MX-ald-medium.tar.bz2",
     # Más voces masculinas, para que cada personaje suene distinto:
     "tts-models/vits-piper-es_ES-davefx-medium.tar.bz2",
-    "tts-models/vits-piper-es_MX-claude-high.tar.bz2",
+    "tts-models/vits-piper-es_ES-carlfm-x_low.tar.bz2",   # calidad baja a propósito: suena a teléfono
     "tts-models/vits-piper-es_ES-miro-high.tar.bz2",
     "tts-models/vits-piper-es_ES-sharvard-medium.tar.bz2",
 ]

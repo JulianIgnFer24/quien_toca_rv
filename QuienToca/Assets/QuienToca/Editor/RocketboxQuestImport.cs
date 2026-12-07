@@ -69,7 +69,22 @@ namespace QuienToca.EditorTools
             string n = System.IO.Path.GetFileName(assetPath).ToLowerInvariant();
             bool enLoop = n.Contains("idle") || n.Contains("gestic") || n.Contains("listen_door") || n.Contains("walk") || n.Contains("run");
             var clips = imp.defaultClipAnimations;
-            foreach (var c in clips) { c.loopTime = enLoop; c.lockRootRotation = true; c.lockRootHeightY = true; }
+            // Caminar y correr (carpeta motextr_xy) traen el avance adentro del clip: el cuerpo se va ~3,5 m
+            // hacia adelante en cada ciclo de carrera y vuelve de golpe al empezar el siguiente. Como al
+            // personaje lo mueve el script, ese avance se saca como root motion (que se descarta:
+            // applyRootMotion = false) usando Bip01 como nodo de movimiento. Así el clip queda en el lugar.
+            bool desplazamiento = n.Contains("walk") || n.Contains("run");
+            if (desplazamiento) imp.motionNodeName = "Bip01";
+            foreach (var c in clips)
+            {
+                c.loopTime = enLoop; c.lockRootRotation = true; c.lockRootHeightY = true;
+                if (desplazamiento)
+                {
+                    c.loopPose = true;               // cierra el ciclo sin salto
+                    c.lockRootPositionXZ = false;    // el avance va a root motion, no a la pose
+                    c.keepOriginalPositionXZ = false;
+                }
+            }
             imp.clipAnimations = clips;
         }
 

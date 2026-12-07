@@ -17,6 +17,7 @@ MonoBehaviour:
   esMalicioso: 1
   nombrePersonaje: "T\xE9cnico de gas"
   avatar: {fileID: 919132149155446097, guid: 80d9dbbaec85071d08068acb06c36d93, type: 3}
+  traePaquete: 0
   voz: 0
   vozPiper: es_MX-ald-medium
   primeraFrase: "\xA1Buenas! Soy de la distribuidora de gas. Hay una p\xE9rdida en la cuadra y tengo que revisarle la instalaci\xF3n ya mismo."

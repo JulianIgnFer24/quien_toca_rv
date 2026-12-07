@@ -49,6 +49,67 @@ namespace QuienToca
             return Clip("Ocupado", d);
         }
 
+        /// <summary>Acierto: dos notas que suben, cortas y brillantes.</summary>
+        public static AudioClip Acierto()
+        {
+            var d = new float[(int)(Fs * 0.9f)];
+            Nota(d, 0f, 784f, 0.5f);     // Sol5
+            Nota(d, 0.16f, 1046.5f, 0.7f); // Do6
+            return Clip("Acierto", d);
+        }
+
+        /// <summary>Error: dos notas graves que bajan, ásperas.</summary>
+        public static AudioClip Error()
+        {
+            var d = new float[(int)(Fs * 0.9f)];
+            for (int i = 0; i < d.Length; i++)
+            {
+                float t = (float)i / Fs;
+                float f = t < 0.32f ? 311f : 233f;
+                float env = Mathf.Clamp01(t * 80f) * (t < 0.32f ? 1f : Mathf.Exp(-4f * (t - 0.32f)));
+                float onda = Mathf.Sin(2 * Mathf.PI * f * t) > 0 ? 1f : -1f; // cuadrada: suena a "error"
+                d[i] = 0.18f * env * onda;
+            }
+            return Clip("Error", d);
+        }
+
+        /// <summary>"Tic" corto y brillante (cada renglón del resumen).</summary>
+        public static AudioClip Tic()
+        {
+            var d = new float[(int)(Fs * 0.25f)];
+            Nota(d, 0f, 1318.5f, 0.25f); // Mi6
+            return Clip("Tic", d);
+        }
+
+        /// <summary>Estrella: campanita aguda con brillo.</summary>
+        public static AudioClip Estrella()
+        {
+            var d = new float[(int)(Fs * 1.0f)];
+            Nota(d, 0f, 1568f, 0.9f);    // Sol6
+            Nota(d, 0.05f, 2093f, 0.8f); // Do7
+            return Clip("Estrella", d);
+        }
+
+        /// <summary>Fanfarria de cierre: arpegio mayor que sube y un acorde final.</summary>
+        public static AudioClip Fanfarria()
+        {
+            var d = new float[(int)(Fs * 2.4f)];
+            float[] notas = { 523.25f, 659.25f, 783.99f, 1046.5f };
+            for (int i = 0; i < notas.Length; i++) Nota(d, i * 0.13f, notas[i], 0.5f);
+            foreach (var f in new[] { 523.25f, 659.25f, 783.99f, 1046.5f }) Nota(d, 0.6f, f, 1.8f);
+            for (int i = 0; i < d.Length; i++) d[i] *= 0.6f; // el acorde suma: que no sature
+            return Clip("Fanfarria", d);
+        }
+
+        /// <summary>Cierre tranquilo (cuando hay que practicar más): dos notas suaves que bajan.</summary>
+        public static AudioClip CierreSuave()
+        {
+            var d = new float[(int)(Fs * 1.6f)];
+            Nota(d, 0f, 659.25f, 0.8f);
+            Nota(d, 0.35f, 523.25f, 1.2f);
+            return Clip("CierreSuave", d);
+        }
+
         static void Nota(float[] d, float inicio, float f, float dur)
         {
             int a = (int)(inicio * Fs), n = (int)(dur * Fs);

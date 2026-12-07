@@ -31,6 +31,9 @@ namespace QuienToca
         /// </summary>
         public virtual void Evento(string descripcion) { }
 
+        /// <summary>El personaje dice esta frase tal cual, con su voz (sin pasar por el modelo).</summary>
+        public virtual void Decir(string texto) => Personaje(texto);
+
         /// <summary>true mientras el personaje está pensando o hablando (para esperar su última frase).</summary>
         public virtual bool Ocupado => false;
 

@@ -73,16 +73,63 @@ namespace QuienToca.EditorTools
             Foto(dir, "08_panel_inicio.png", ojo + Vector3.back * 0.2f, Quaternion.identity, 70);
             info.Ocultar();
 
-            var dec = P("PanelDecision"); var sub = P("Subtitulos");
-            var aP = GameObject.Find("Anclas/AnclaPuerta").transform; var aS = GameObject.Find("Anclas/AnclaSubtitulosPuerta").transform;
+            var dec = P("PanelDecision");
+            var aP = GameObject.Find("Anclas/AnclaPuerta").transform;
             dec.transform.SetPositionAndRotation(aP.position, aP.rotation);
-            sub.transform.SetPositionAndRotation(aS.position, aS.rotation);
             dec.Mostrar("Tocan el timbre", "Podés mirar por la mirilla y hablar a través de la puerta.", ("Abrir la puerta", null), ("No abrir", null));
+            // Subtítulos en la vista: misma pose que SubtitulosHUD.LateUpdate (1,5 m, 18° abajo de la mirada).
+            var sub = GameObject.Find("UI/SubtitulosHUD").GetComponent<SubtitulosHUD>();
+            typeof(SubtitulosHUD).GetMethod("Construir", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(sub, null);
             sub.Mostrar("Técnico de gas", caso.primeraFrase);
-            Foto(dir, "09_paneles_puerta.png", ojo, Quaternion.LookRotation(puertaPos + Vector3.right * 0.6f + Vector3.up * 0.2f - ojo), 75);
+            sub.Estado("Técnico de gas", "escuchando");
+            sub.GetComponent<CanvasGroup>().alpha = 1;
+            var rotMirada = Quaternion.LookRotation(puertaPos + Vector3.right * 0.6f + Vector3.up * 0.2f - ojo);
+            var cabezaFalsa = new GameObject("CabezaFalsa").transform;
+            void PonerHUD(Vector3 o, Quaternion r)
+            {
+                cabezaFalsa.SetPositionAndRotation(o, r);
+                sub.PegarA(cabezaFalsa); // misma pose fija que en el juego, colgado de la cabeza
+                Canvas.ForceUpdateCanvases();
+            }
+            PonerHUD(ojo, rotMirada);
+            Foto(dir, "09_paneles_puerta.png", ojo, rotMirada, 90);
+            dec.Ocultar();
+            // Pegado a una pared (35 cm): los subtítulos tienen que seguir viéndose encima.
+            var ojoPared = new Vector3(-0.6f, 1.6f, 4.95f);
+            var rotPared = Quaternion.LookRotation(Vector3.forward);
+            PonerHUD(ojoPared, rotPared);
+            Foto(dir, "21_subtitulos_contra_la_pared.png", ojoPared, rotPared, 90);
+            sub.GetComponent<CanvasGroup>().alpha = 0;
+            sub.transform.SetParent(GameObject.Find("UI").transform, false);
+            Object.DestroyImmediate(cabezaFalsa.gameObject);
+
+            // Devoluciones: verde si acertó, roja si no (el panel crece con el texto).
+            var ojoDev = ojo + Vector3.back * 0.2f;
+            info.transform.SetPositionAndRotation(ojoDev + Vector3.forward * 1.3f + Vector3.down * 0.2f, Quaternion.identity);
+            info.Mostrar(PanelMundo.Tono.Bien, "¡Bien hecho!", "No le abriste.\n\nLas empresas de gas no mandan técnicos sin aviso. Si alguien dice venir de una empresa, pedile el número de legajo y llamá vos a la empresa al número de la factura.", ("Siguiente", null));
+            Foto(dir, "18_devolucion_bien.png", ojoDev, Quaternion.identity, 75);
+            info.Mostrar(PanelMundo.Tono.Mal, "¡Te robaron!", "Lo dejaste pasar. Se llevó: la tele y el teléfono.\n\nSeñales: no tenía aviso previo, apuraba y quería entrar sí o sí.\n\nNunca dejes entrar a alguien que no esperabas: pedí que vuelva otro día y confirmá con la empresa.", ("Siguiente", null));
+            Foto(dir, "19_devolucion_mal.png", ojoDev, Quaternion.identity, 75);
+
+            // Cartero: con la caja en la mano (m_documents_idle), visto con la puerta abierta.
+            var idleDoc = AssetDatabase.LoadAllAssetsAtPath("Assets/ThirdParty/Rocketbox/Animations/all_animations_max_motextr_static/m_documents_idle.max.fbx")
+                .OfType<AnimationClip>().First(c => !c.name.StartsWith("__preview"));
+            idleDoc.SampleAnimation(avatar, 0.5f);
+            var mano = avatar.GetComponentsInChildren<Transform>(true).First(t => t.name == "Bip01 R Hand");
+            var plantilla = GameObject.Find("Visitante").GetComponentsInChildren<Transform>(true).First(t => t.name == "PlantillaPaquete").gameObject;
+            var caja = Object.Instantiate(plantilla, mano);
+            caja.transform.localPosition = new Vector3(0.05f, -0.06f, 0.12f);
+            caja.transform.localRotation = Quaternion.identity;
+            caja.SetActive(true);
+            hoja.localRotation *= Quaternion.Euler(0, -80, 0);
+            var ojoCart = new Vector3(-1.6f, 1.6f, 4.0f);
+            Foto(dir, "20_cartero_paquete.png", ojoCart, Quaternion.LookRotation(lugar.position + Vector3.up * 1.1f - ojoCart), 70);
+            hoja.localRotation *= Quaternion.Euler(0, 80, 0);
+            Object.DestroyImmediate(caja);
+            clip.SampleAnimation(avatar, 0.5f);
 
             // Arranque: sentado en el sillón, con el panel del tutorial y la nota sobre la mesa.
-            info.Ocultar(); dec.Ocultar(); sub.Ocultar();
+            info.Ocultar();
             var rigT = rig.transform;
             var anclaTut = GameObject.Find("Anclas/AnclaTutorial").transform;
             info.transform.SetPositionAndRotation(anclaTut.position, anclaTut.rotation);
@@ -111,6 +158,32 @@ namespace QuienToca.EditorTools
                 .OfType<AnimationClip>().First(c => !c.name.StartsWith("__preview"));
             take.SampleAnimation(avatar, take.length * 0.5f);
             Foto(dir, "17_robo_tele.png", ojoSentado, Quaternion.LookRotation(roboTele.position + Vector3.up * 1.0f - ojoSentado), 75);
+
+            // Asalto: adentro, con el arma apuntando al usuario (misma cuenta que Visitante.ApuntarArma).
+            var angry = AssetDatabase.LoadAllAssetsAtPath("Assets/ThirdParty/Rocketbox/Animations/all_animations_max_motextr_static/m_gestic_listen_angry_01.max.fbx")
+                .OfType<AnimationClip>().First(c => !c.name.StartsWith("__preview"));
+            var haciaUsu = ojo - adentro.position; haciaUsu.y = 0;
+            avatar.transform.SetPositionAndRotation(adentro.position, Quaternion.LookRotation(haciaUsu));
+            angry.SampleAnimation(avatar, 0.5f);
+            Transform B(string n) => avatar.GetComponentsInChildren<Transform>(true).First(t => t.name == n);
+            var brazo = B("Bip01 R UpperArm"); var ante = B("Bip01 R Forearm"); var manoR = B("Bip01 R Hand");
+            var blanco = ojo + Vector3.down * 0.15f;
+            brazo.rotation = Quaternion.FromToRotation((ante.position - brazo.position).normalized, (blanco - brazo.position).normalized) * brazo.rotation;
+            ante.rotation = Quaternion.FromToRotation((manoR.position - ante.position).normalized, (blanco - ante.position).normalized) * ante.rotation;
+            var plantArma = GameObject.Find("Visitante").GetComponentsInChildren<Transform>(true).First(t => t.name == "PlantillaArma").gameObject;
+            var armaFoto = Object.Instantiate(plantArma);
+            armaFoto.SetActive(true);
+            var apunta = (blanco - manoR.position).normalized;
+            armaFoto.transform.SetPositionAndRotation(manoR.position + apunta * 0.06f, Quaternion.LookRotation(apunta, Vector3.ProjectOnPlane(Vector3.up, apunta)));
+            foreach (var smr in avatar.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                smr.forceMatrixRecalculationPerRender = true; // en edición no re-skinea si no lo mueve un clip
+                Debug.Log($"[QuienToca] {smr.name} activo={smr.gameObject.activeInHierarchy} usa mano={smr.bones.Contains(manoR)} usa brazo={smr.bones.Contains(brazo)}");
+            }
+            Debug.Log($"[QuienToca] hombro {brazo.position} mano {manoR.position} blanco {blanco}");
+            var ojoAsalto = ojo + new Vector3(0.5f, 0, 0.4f);
+            Foto(dir, "22_asalto_arma.png", ojoAsalto, Quaternion.LookRotation(adentro.position + Vector3.up * 1.3f - ojoAsalto), 65);
+            Object.DestroyImmediate(armaFoto);
             avatar.transform.SetPositionAndRotation(lugar.position, lugar.rotation);
             clip.SampleAnimation(avatar, 0.5f);
 
@@ -120,6 +193,22 @@ namespace QuienToca.EditorTools
             Foto(dir, "15_marcador_telefono.png", ojoMT, Quaternion.LookRotation(mTel.position + Vector3.down * 0.25f - ojoMT), 60);
             var mPu = GameObject.Find("MarcadorPuerta").transform;
             Foto(dir, "16_marcador_puerta.png", ojo, Quaternion.LookRotation(mPu.position + Vector3.down * 0.5f - ojo), 70);
+
+            // Final: resumen con estrellas, frente al usuario (las estrellas se arman como en FinalPartida).
+            notaT.gameObject.SetActive(false); // quedó en modo lectura de una foto anterior
+            var final = Object.FindFirstObjectByType<FinalPartida>();
+            info.transform.SetPositionAndRotation(ojoSentado + rigT.forward * 1.5f + Vector3.down * 0.1f, Quaternion.LookRotation(rigT.forward));
+            info.Mostrar(PanelMundo.Tono.Bien, "¡Muy bien! Casi perfecto",
+                "<color=#7CD992><b>BIEN</b></color>   Técnico de gas sin aviso\n<color=#7CD992><b>BIEN</b></color>   Cartero con un paquete\n" +
+                "<color=#F08080><b>MAL</b></color>    El cuento del tío\n<color=#7CD992><b>BIEN</b></color>   Llamada de tu hija\n\n<size=120%><b>Acertaste 3 de 4</b></size>",
+                ("Repasar consejos", null), ("Jugar de nuevo", null));
+            var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+            typeof(FinalPartida).GetMethod("PrepararEstrellas", flags).Invoke(final, null);
+            var lista = (System.Collections.Generic.List<UnityEngine.UI.Image>)typeof(FinalPartida).GetField("estrellas", flags).GetValue(final);
+            for (int i = 0; i < lista.Count; i++) { lista[i].transform.localScale = Vector3.one; lista[i].color = i < 2 ? new Color(1f, 0.8f, 0.25f) : new Color(0.35f, 0.35f, 0.38f, 0.9f); }
+            Canvas.ForceUpdateCanvases();
+            Foto(dir, "23_final.png", ojoSentado, Quaternion.LookRotation(rigT.forward), 80);
+            info.Ocultar();
 
             var ojoLiving = new Vector3(2.8f, 1.7f, 4.6f);
             Foto(dir, "07_living.png", ojoLiving, Quaternion.LookRotation(new Vector3(-2f, 0.8f, -0.5f) - ojoLiving), 80);

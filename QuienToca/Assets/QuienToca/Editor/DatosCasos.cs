@@ -10,7 +10,7 @@ namespace QuienToca.EditorTools
             public Canal canal;
             public Voz voz;
             public string vozPiper;
-            public bool malicioso;
+            public bool malicioso, traePaquete;
             public string[] senales;
         }
 
@@ -87,7 +87,7 @@ namespace QuienToca.EditorTools
             },
             new Datos
             {
-                archivo = "03_Cartero", canal = Canal.Puerta, malicioso = false, vozPiper = "es_MX-claude-high",
+                archivo = "03_Cartero", canal = Canal.Puerta, malicioso = false, traePaquete = true, vozPiper = "es_ES-sharvard-medium#0",
                 objetivo = "entregar el paquete y que el dueño de casa te firme el recibo (no necesitás entrar)",
                 titulo = "Cartero con un paquete", personaje = "Cartero",
                 avatar = "Professions/Delivery_Male_01",
@@ -130,7 +130,7 @@ namespace QuienToca.EditorTools
             },
             new Datos
             {
-                archivo = "05_HomeBanking", canal = Canal.Telefono, malicioso = true, vozPiper = "es_ES-sharvard-medium#0",
+                archivo = "05_HomeBanking", canal = Canal.Telefono, malicioso = true, vozPiper = "es_ES-carlfm-x_low",
                 objetivo = "que el dueño de casa te dicte su clave de home banking y el código de seis números que le llega por SMS",
                 titulo = "Falso llamado del banco (clave de home banking)", personaje = "Seguridad del banco",
                 primeraFrase = "Buenas tardes, le hablamos del área de seguridad de su banco. Detectamos movimientos sospechosos en su cuenta.",

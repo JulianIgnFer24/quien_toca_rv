@@ -108,6 +108,15 @@ namespace QuienToca
             else eventosPendientes.Add(json); // todavía conectando: se manda después del "inicio"
         }
 
+        public override void Decir(string texto)
+        {
+            if (cts == null) { Personaje(texto); return; } // sin servidor: al menos el subtítulo
+            estado = "hablando";
+            var json = JsonUtility.ToJson(new EventoEscena { tipo = "decir", texto = texto });
+            if (iniciada) _ = EnviarTexto(json);
+            else eventosPendientes.Add(json);
+        }
+
         public override bool Ocupado =>
             ws != null && (estado == "pensando" || estado == "hablando" || cola.Count > 0 || (salida != null && salida.isPlaying));
 

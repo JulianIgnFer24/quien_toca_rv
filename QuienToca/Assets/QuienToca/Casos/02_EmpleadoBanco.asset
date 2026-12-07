@@ -17,6 +17,7 @@ MonoBehaviour:
   esMalicioso: 1
   nombrePersonaje: Empleado del banco
   avatar: {fileID: 919132149155446097, guid: 267ae60600a0defe18add02265ea72f7, type: 3}
+  traePaquete: 0
   voz: 0
   vozPiper: es_ES-davefx-medium
   primeraFrase: "Buenas tardes, vengo del banco. Hubo un problema de seguridad con su tarjeta y vengo a cambi\xE1rsela."

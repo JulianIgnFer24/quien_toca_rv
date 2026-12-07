@@ -17,6 +17,7 @@ MonoBehaviour:
   esMalicioso: 1
   nombrePersonaje: "\xBFTu sobrino?"
   avatar: {fileID: 0}
+  traePaquete: 0
   voz: 0
   vozPiper: es_ES-miro-high
   primeraFrase: "\xA1Hola! \xBFSab\xE9s qui\xE9n te habla? ... Soy yo, tu sobrino. Estoy en un problema, necesito que me ayudes."

@@ -14,7 +14,7 @@ micrófono ──PCM16──▶ Silero VAD v5 ──▶ Parakeet TDT 0.6B v3 ─
 | Detección de voz | Silero VAD v5 | sherpa-onnx (CPU) | 2 MB |
 | Transcripción | NVIDIA Parakeet TDT 0.6B v3, int8 | sherpa-onnx (CPU) | 640 MB |
 | Personaje | Qwen3 4B Instruct 2507, Q4_K_M | Ollama (GPU) | 2,5 GB |
-| Voz | Piper: una voz por personaje (es_AR-daniela, es_MX-ald, es_ES-davefx, es_MX-claude, es_ES-miro, es_ES-sharvard) | sherpa-onnx (CPU) | ~490 MB |
+| Voz | Piper: una voz por personaje (es_AR-daniela, es_MX-ald, es_ES-davefx, es_ES-miro, es_ES-sharvard, es_ES-carlfm) | sherpa-onnx (CPU) | ~490 MB |
 
 El mismo LLM hace una segunda consulta corta, en paralelo con la respuesta (no suma latencia),
 con el **objetivo** del caso que manda Unity: decide si lo último que dijo el usuario le entregó al
@@ -59,6 +59,8 @@ Es half-duplex: mientras el personaje habla, el servidor ignora el micrófono.
 
 Para el narrador del tutorial hay un pedido aparte, sin LLM ni `inicio`:
 `{"tipo":"narrar","texto","voz"}` → audio + `{"tipo":"fin_narracion"}`.
+`{"tipo":"decir","texto"}` → el personaje dice esa frase tal cual, con su voz y sin LLM (queda en la
+historia; se usa para el grito del asalto).
 
 El cliente también manda **eventos de escena** (`{"tipo":"evento","texto":"El dueño de casa
 abrió la puerta..."}`). Entran a la historia del LLM entre corchetes y el personaje reacciona
@@ -82,6 +84,11 @@ El campo `voz` del `inicio` acepta un alias (`masculina`, `femenina`) o el nombr
 Piper descargada en `./modelos`, con el hablante opcional después de `#` (`es_ES-sharvard-medium#0`).
 Las dos de alias se cargan al arrancar; las demás, la primera vez que se usan (~0,5 s). Cada caso
 de Unity elige la suya en `CasoEncuentro.vozPiper`.
+
+Que la voz corresponda al género del personaje se verificó midiendo el tono (F0) de cada una:
+`es_MX-claude` resultó femenina (184 Hz, igual que daniela) y se sacó. Hoy: técnico de gas `ald`,
+empleado del banco `davefx`, cartero `sharvard#0`, cuento del tío `miro`, home banking `carlfm-x_low`
+(calidad baja a propósito: suena a teléfono) y la hija `daniela`.
 
 ## Latencia medida
 

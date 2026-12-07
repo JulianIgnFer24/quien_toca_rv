@@ -22,6 +22,8 @@ namespace QuienToca
         public string nombrePersonaje;
         [Tooltip("Prefab del avatar Rocketbox que aparece en la puerta. Vacío en los casos de teléfono.")]
         public GameObject avatar;
+        [Tooltip("Llega con un paquete en la mano y lo entrega después de que el usuario firma (cartero).")]
+        public bool traePaquete;
         [Tooltip("Voz de Piper con la que habla en el servidor de voz.")]
         public Voz voz = Voz.Masculina;
         [Tooltip("Voz de Piper propia del personaje (ej. \"es_ES-davefx-medium\" o \"es_ES-sharvard-medium#0\"). Vacío: la de su género.")]

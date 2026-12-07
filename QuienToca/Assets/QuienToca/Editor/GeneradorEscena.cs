@@ -2,6 +2,7 @@
 // Menú: Quien Toca → Generar escena de la casa.
 // CLI:  unity run QuienToca -e <Unity> -- -buildTarget Android -executeMethod QuienToca.EditorTools.GeneradorEscena.Run
 // Es reproducible: se puede borrar la escena y volver a generarla igual.
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEditor;
@@ -24,6 +25,19 @@ namespace QuienToca.EditorTools
         const string RutaEscena = Raiz + "/Scenes/Casa.unity";
         const string Rocketbox = "Assets/ThirdParty/Rocketbox";
         const string Anims = Rocketbox + "/Animations/all_animations_max_motextr_static/";
+        const string AnimsXY = Rocketbox + "/Animations/all_animations_max_motextr_xy/";
+
+        static AnimationClip ClipDe(string archivo, string carpeta = Anims)
+        {
+            var ruta = carpeta + archivo + ".max.fbx";
+            // Caminar/correr necesitan "Loop Pose" y el avance sacado como root motion (RocketboxQuestImport); si se importaron
+            // antes de ese ajuste, se reimportan.
+            if (AssetImporter.GetAtPath(ruta) is ModelImporter imp && (archivo.Contains("walk") || archivo.Contains("run"))
+                && (imp.motionNodeName != "Bip01" || imp.clipAnimations.Any(c => !c.loopPose || c.lockRootPositionXZ)))
+                AssetDatabase.ImportAsset(ruta, ImportAssetOptions.ForceUpdate);
+            return AssetDatabase.LoadAllAssetsAtPath(ruta).OfType<AnimationClip>().FirstOrDefault(c => !c.name.StartsWith("__preview"));
+        }
+
         const string XriStarter = "Assets/Samples/XR Interaction Toolkit/3.6.0/Starter Assets/Prefabs/XR Origin (XR Rig).prefab";
         const string XriSimulador = "Assets/Samples/XR Interaction Toolkit/3.6.0/XR Interaction Simulator/XR Interaction Simulator.prefab";
 
@@ -63,6 +77,12 @@ namespace QuienToca.EditorTools
             var mirilla = MirillaEnPuerta(puerta);
             var telefono = TelefonoEnMesa();
             var visitante = VisitanteEnPorche(controlador, casa, telefono);
+            // Ritmo natural de caminar/correr, medido sobre el avatar: el script ajusta la animación a eso.
+            // Medido sobre el clip original (antes de sacarle el avance): caminar ~1,0 m/s, correr ~5,8 m/s.
+            const float vCaminar = 1.0f, vCorrer = 5.8f;
+            ClipDe("m_walk_neutral_01", AnimsXY); ClipDe("m_run_fast_01", AnimsXY); // reimporta si hace falta
+            Asignar(visitante, ("velocidadClipCaminar", vCaminar), ("velocidadClipCorrer", vCorrer),
+                ("velocidadCorriendo", Mathf.Clamp(vCorrer * 0.9f, 2.8f, 5f)));
             Jugador(casa);
             var (nota, resaltado) = NotaEnLaMesa(casa);
             Sistemas();
@@ -70,20 +90,21 @@ namespace QuienToca.EditorTools
             var paneles = new GameObject("UI").transform;
             var panelInfo = Panel("PanelInfo", paneles, new Vector2(900, 620), PosJugador + new Vector3(0, 1.45f, 1.3f));
             var panelDecision = Panel("PanelDecision", paneles, new Vector2(820, 380), Vector3.zero);
-            var subtitulos = Panel("Subtitulos", paneles, new Vector2(900, 240), Vector3.zero);
+            // Subtítulos y fundido van "en la vista" (siguen la cabeza), no anclados al mundo.
+            var subtitulos = new GameObject("SubtitulosHUD", typeof(RectTransform)).AddComponent<SubtitulosHUD>();
+            subtitulos.transform.SetParent(paneles, false);
+            var fundido = new GameObject("FundidoHUD").AddComponent<FundidoHUD>();
+            fundido.transform.SetParent(paneles, false);
             var anclas = new GameObject("Anclas").transform;
             var anclaPuerta = Ancla("AnclaPuerta", anclas, new Vector3(-0.45f, 1.35f, 4.85f));
-            var anclaSubPuerta = Ancla("AnclaSubtitulosPuerta", anclas, new Vector3(-1.86f, 2.0f, 4.75f));
             var anclaTel = Ancla("AnclaTelefono", anclas, PosMesaTelefono + new Vector3(0.35f, 1.3f, -0.35f));
-            var anclaSubTel = Ancla("AnclaSubtitulosTelefono", anclas, PosMesaTelefono + new Vector3(0.35f, 1.85f, -0.25f));
 
             var conversacion = new GameObject("Conversacion").AddComponent<ConversacionVoz>();
             var gestor = new GameObject("GestorEncuentros").AddComponent<GestorEncuentros>();
             Asignar(gestor, ("casos", casos), ("puerta", puerta), ("mirilla", mirilla), ("telefono", telefono),
                 ("visitante", visitante), ("conversacion", conversacion),
                 ("panelInfo", panelInfo), ("panelDecision", panelDecision), ("subtitulos", subtitulos),
-                ("anclaPuerta", anclaPuerta), ("anclaTelefono", anclaTel),
-                ("anclaSubtitulosPuerta", anclaSubPuerta), ("anclaSubtitulosTelefono", anclaSubTel));
+                ("fundido", fundido), ("anclaPuerta", anclaPuerta), ("anclaTelefono", anclaTel));
 
             // Tutorial del arranque, con voz en off (servidor de voz, sin LLM).
             var narrador = new GameObject("Narrador").AddComponent<Narrador>();
@@ -96,6 +117,13 @@ namespace QuienToca.EditorTools
             Asignar(tutorial, ("gestor", gestor), ("panel", panelInfo), ("narrador", narrador),
                 ("nota", nota), ("ancla", anclaTutorial), ("resaltadoNota", resaltado));
             Asignar(gestor, ("tutorial", tutorial));
+
+            // Cierre del juego: atardecer, resumen animado, estrellas y confeti.
+            var final = new GameObject("FinalPartida").AddComponent<FinalPartida>();
+            var confeti = Confeti();
+            confeti.transform.SetParent(final.transform);
+            Asignar(final, ("panel", panelInfo), ("narrador", narrador), ("fundido", fundido), ("confeti", confeti));
+            Asignar(gestor, ("final", final));
 
             EditorSceneManager.SaveScene(escena, RutaEscena);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(RutaEscena, true) };
@@ -135,7 +163,8 @@ namespace QuienToca.EditorTools
             // Todo lo que no se mueve va estático (batching y, si se hornea, lightmaps).
             foreach (var r in casa.GetComponentsInChildren<MeshRenderer>(true))
             {
-                bool seMueve = r.GetComponentInParent<Animator>() != null || r.transform.IsChildOf(doble);
+                bool seMueve = r.GetComponentInParent<Animator>() != null || r.transform.IsChildOf(doble)
+                               || r.GetComponentsInParent<Transform>(true).Any(t => t.name == "PFB_TV"); // se la roban
                 if (!seMueve)
                     GameObjectUtility.SetStaticEditorFlags(r.gameObject,
                         StaticEditorFlags.ContributeGI | StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic);
@@ -351,14 +380,111 @@ namespace QuienToca.EditorTools
             bolsa.GetComponent<Renderer>().sharedMaterial = Material("Bolsa", new Color(0.35f, 0.27f, 0.18f), 0.15f);
             bolsa.SetActive(false);
 
+            // Paquete del cartero: caja de cartón que trae en la mano y deja adentro, al lado de la puerta.
+            var paquete = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Object.DestroyImmediate(paquete.GetComponent<Collider>());
+            paquete.name = "PlantillaPaquete";
+            paquete.transform.SetParent(v.transform);
+            paquete.transform.localScale = new Vector3(0.32f, 0.22f, 0.26f);
+            paquete.GetComponent<Renderer>().sharedMaterial = Material("Carton", new Color(0.62f, 0.46f, 0.28f), 0.1f);
+            var cinta = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Object.DestroyImmediate(cinta.GetComponent<Collider>());
+            cinta.name = "Cinta";
+            cinta.transform.SetParent(paquete.transform, false);
+            cinta.transform.localScale = new Vector3(1.01f, 1.01f, 0.18f);
+            cinta.GetComponent<Renderer>().sharedMaterial = Material("Cinta", new Color(0.85f, 0.78f, 0.55f), 0.3f);
+            paquete.SetActive(false);
+            var arma = Pistola();
+            arma.transform.SetParent(v.transform);
+            arma.SetActive(false);
+
+            var lugarPaquete = new GameObject("LugarPaquete").transform;
+            lugarPaquete.SetParent(v.transform);
+            lugarPaquete.position = new Vector3(-1.05f, PisoEn(new Vector3(-1.05f, 0, 4.35f)) + 0.11f, 4.35f);
+
             var visitante = v.AddComponent<Visitante>();
             Asignar(visitante, ("controlador", controlador), ("lugar", lugar), ("voz", voz),
                 ("puntoPuerta", puntoPuerta), ("adentro", adentro),
                 ("puntosRobo", new Object[] { pasillo1, pasillo2, frenteTele, pasillo2, pasillo1, frenteTel }),
                 ("objetosRobo", new Object[] { null, null, tele, null, null, telefono.gameObject }),
                 ("huida", new Object[] { puntoPuerta, lugar, lejos }),
-                ("plantillaBolsa", bolsa));
+                ("plantillaBolsa", bolsa), ("plantillaPaquete", paquete), ("lugarPaquete", lugarPaquete),
+                ("plantillaArma", arma));
             return visitante;
+        }
+
+        /// <summary>Lluvia de papelitos de colores para el final (se dispara una vez, no queda en loop).</summary>
+        static ParticleSystem Confeti()
+        {
+            var go = new GameObject("Confeti");
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.playOnAwake = false; main.loop = false; main.duration = 1f;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(2.5f, 4f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(1.5f, 3.2f);
+            main.startSize3D = true;
+            main.startSizeX = new ParticleSystem.MinMaxCurve(0.02f, 0.035f);
+            main.startSizeY = new ParticleSystem.MinMaxCurve(0.01f, 0.018f);
+            main.startSizeZ = 1f;
+            main.startRotation = new ParticleSystem.MinMaxCurve(0, Mathf.PI * 2);
+            main.gravityModifier = 0.35f;
+            main.maxParticles = 400;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            var colores = new Gradient();
+            colores.SetKeys(new[] {
+                    new GradientColorKey(new Color(1f, 0.8f, 0.25f), 0f), new GradientColorKey(new Color(0.3f, 0.85f, 0.45f), 0.25f),
+                    new GradientColorKey(new Color(0.3f, 0.6f, 1f), 0.5f), new GradientColorKey(new Color(1f, 0.35f, 0.45f), 0.75f),
+                    new GradientColorKey(new Color(0.85f, 0.45f, 1f), 1f) },
+                new[] { new GradientAlphaKey(1, 0), new GradientAlphaKey(1, 1) });
+            main.startColor = new ParticleSystem.MinMaxGradient(colores) { mode = ParticleSystemGradientMode.RandomColor };
+            var em = ps.emission;
+            em.rateOverTime = 0;
+            em.SetBursts(new[] { new ParticleSystem.Burst(0f, 160), new ParticleSystem.Burst(0.35f, 120) });
+            var sh = ps.shape;
+            sh.shapeType = ParticleSystemShapeType.Cone; sh.angle = 40f; sh.radius = 0.15f;
+            go.transform.rotation = Quaternion.Euler(-90, 0, 0); // hacia arriba
+            var rot = ps.rotationOverLifetime;
+            rot.enabled = true; rot.z = new ParticleSystem.MinMaxCurve(-6f, 6f);
+            var vel = ps.limitVelocityOverLifetime;
+            vel.enabled = true; vel.drag = 1.2f; // que caigan flotando, como papel
+            var col = ps.colorOverLifetime;
+            col.enabled = true;
+            var fin = new Gradient();
+            fin.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) },
+                new[] { new GradientAlphaKey(1, 0), new GradientAlphaKey(1, 0.8f), new GradientAlphaKey(0, 1) });
+            col.color = fin;
+            var r = go.GetComponent<ParticleSystemRenderer>();
+            string ruta = $"{Raiz}/Materiales/Confeti.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(ruta);
+            if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit")); AssetDatabase.CreateAsset(m, ruta); }
+            m.SetColor("_BaseColor", Color.white);
+            EditorUtility.SetDirty(m);
+            r.sharedMaterial = m;
+            r.renderMode = ParticleSystemRenderMode.Billboard;
+            return ps;
+        }
+
+        /// <summary>Pistola armada con cubos (sin assets): origen en la mano, cañón hacia +Z.</summary>
+        static GameObject Pistola()
+        {
+            var raiz = new GameObject("PlantillaArma");
+            var metal = Material("ArmaMetal", new Color(0.08f, 0.08f, 0.09f), 0.75f, 0.9f);
+            var goma = Material("ArmaGoma", new Color(0.16f, 0.13f, 0.11f), 0.2f);
+            void Pieza(string n, Vector3 pos, Vector3 esc, Vector3 rot, UnityEngine.Material m)
+            {
+                var c = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                Object.DestroyImmediate(c.GetComponent<Collider>());
+                c.name = n;
+                c.transform.SetParent(raiz.transform, false);
+                c.transform.localPosition = pos; c.transform.localScale = esc; c.transform.localEulerAngles = rot;
+                c.GetComponent<Renderer>().sharedMaterial = m;
+            }
+            Pieza("Corredera", new Vector3(0, 0.045f, 0.06f), new Vector3(0.028f, 0.032f, 0.19f), Vector3.zero, metal);
+            Pieza("Cañon", new Vector3(0, 0.04f, 0.16f), new Vector3(0.014f, 0.014f, 0.03f), Vector3.zero, metal);
+            Pieza("Empuñadura", new Vector3(0, -0.01f, -0.015f), new Vector3(0.026f, 0.1f, 0.04f), new Vector3(-15, 0, 0), goma);
+            Pieza("Guardamonte", new Vector3(0, 0.012f, 0.03f), new Vector3(0.01f, 0.012f, 0.04f), Vector3.zero, metal);
+            return raiz;
         }
 
         // Dónde arranca el jugador: sentado en el sillón chico, mirando la mesa ratona.
@@ -477,7 +603,7 @@ namespace QuienToca.EditorTools
                 var c = AssetDatabase.LoadAssetAtPath<CasoEncuentro>(ruta);
                 if (c == null) { c = ScriptableObject.CreateInstance<CasoEncuentro>(); AssetDatabase.CreateAsset(c, ruta); }
                 c.titulo = d.titulo; c.canal = d.canal; c.esMalicioso = d.malicioso;
-                c.nombrePersonaje = d.personaje; c.voz = d.voz; c.vozPiper = d.vozPiper; c.objetivo = d.objetivo; c.primeraFrase = d.primeraFrase; c.perfil = d.perfil;
+                c.nombrePersonaje = d.personaje; c.voz = d.voz; c.vozPiper = d.vozPiper; c.traePaquete = d.traePaquete; c.objetivo = d.objetivo; c.primeraFrase = d.primeraFrase; c.perfil = d.perfil;
                 c.senales = d.senales; c.explicacion = d.explicacion;
                 c.avatar = string.IsNullOrEmpty(d.avatar) ? null : AssetDatabase.LoadAssetAtPath<GameObject>(
                     $"{Rocketbox}/Avatars/{d.avatar}/Export/{Path.GetFileName(d.avatar)}.fbx");
@@ -495,8 +621,7 @@ namespace QuienToca.EditorTools
             var sm = ac.layers[0].stateMachine;
             AnimatorState Estado(string nombre, string archivo, string carpeta = Anims)
             {
-                var clip = AssetDatabase.LoadAllAssetsAtPath(carpeta + archivo + ".max.fbx")
-                    .OfType<AnimationClip>().FirstOrDefault(c => !c.name.StartsWith("__preview"));
+                var clip = ClipDe(archivo, carpeta);
                 if (clip == null) Debug.LogError($"[QuienToca] No encontré la animación {archivo}");
                 var s = sm.AddState(nombre);
                 s.motion = clip;
@@ -508,12 +633,19 @@ namespace QuienToca.EditorTools
             Estado("Escuchar", "m_gestic_listen_neutral_01");
             var irse = Estado("Irse", "m_gestic_shrug_01");
             // Caminata "en el lugar" (motion extraction en XY): el script Visitante la desplaza.
-            Estado("Caminar", "m_walk_neutral_01", Rocketbox + "/Animations/all_animations_max_motextr_xy/");
-            Estado("Correr", "m_run_fast_01", Rocketbox + "/Animations/all_animations_max_motextr_xy/");
+            Estado("Caminar", "m_walk_neutral_01", AnimsXY);
+            Estado("Correr", "m_run_fast_01", AnimsXY);
+            Estado("Amenazar", "m_gestic_listen_angry_01"); // con el arma: el brazo lo levanta el script
             Estado("Agarrar", "m_documents_take");
             Estado("MirarAlrededor", "m_idle_look_around_01");
+            // Cartero: sostiene el paquete, revisa el recibo, lo entrega y saluda.
+            Estado("Sostener", "m_documents_idle");
+            Estado("Revisar", "m_documents_check");
+            Estado("Entregar", "m_documents_out");
+            var saludar = Estado("Saludar", "m_wave_01");
             var t = tocar.AddTransition(esperar); t.hasExitTime = true; t.exitTime = 0.95f; t.duration = 0.3f;
             var t2 = irse.AddTransition(esperar); t2.hasExitTime = true; t2.exitTime = 0.95f; t2.duration = 0.3f;
+            var t3 = saludar.AddTransition(esperar); t3.hasExitTime = true; t3.exitTime = 0.95f; t3.duration = 0.3f;
             sm.defaultState = esperar;
             return ac;
         }
@@ -634,6 +766,7 @@ namespace QuienToca.EditorTools
                 switch (valor)
                 {
                     case Vector2 v: p.vector2Value = v; break;
+                    case float f: p.floatValue = f; break;
                     case Object[] arr:
                         p.arraySize = arr.Length;
                         for (int i = 0; i < arr.Length; i++) p.GetArrayElementAtIndex(i).objectReferenceValue = arr[i];

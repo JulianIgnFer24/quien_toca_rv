@@ -17,6 +17,7 @@ MonoBehaviour:
   esMalicioso: 0
   nombrePersonaje: "Luc\xEDa (tu hija)"
   avatar: {fileID: 0}
+  traePaquete: 0
   voz: 1
   vozPiper: es_AR-daniela-high
   primeraFrase: "\xA1Hola! Soy Luc\xEDa. \xBFC\xF3mo and\xE1s? Te llamaba para ver si el domingo ven\xEDs a comer a casa."

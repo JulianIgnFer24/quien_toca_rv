@@ -31,7 +31,10 @@ reproducible y queda documentada en código.
 | Visitante | Avatar Rocketbox del caso en el porche, con animaciones (tocar, esperar, hablar, irse) | `Visitante` |
 | Jugador | *XR Origin (XR Rig)* de los samples de XRI, mirando a la puerta. Piso interior teletransportable | — |
 | Simulador | *XR Interaction Simulator* para probar en el editor sin visor (se destruye en el build) | `SoloEnEditor` |
-| Paneles | Canvas en el mundo armados por código: inicio, decisión, subtítulos, devolución | `PanelMundo` |
+| Paneles | Canvas en el mundo armados por código: inicio, decisión y devolución. Crecen con el texto; la devolución sale **verde** si acertaste y **roja** si no, con un sonido | `PanelMundo` |
+| Subtítulos | Fijos en la pantalla (colgados de la cámara, abajo al centro, dibujados encima de todo): quién habla, lo que dijo (se desvanece solo) y el aviso "• te escucha: hablá" | `SubtitulosHUD` |
+| Final | Atardecer, resumen renglón por renglón, 0–3 estrellas, confeti y fanfarria, el narrador lo dice; "Repasar consejos" / "Jugar de nuevo" | `FinalPartida` |
+| Fundido | Pantalla a negro con un texto para pasar el tiempo ("Un rato después…") | `FundidoHUD` |
 | Flujo | Recorre los 6 casos en orden aleatorio, registra cada decisión y explica las señales | `GestorEncuentros` |
 | Voz | Cliente del servidor de voz (`../servidor_voz`): micrófono → WebSocket → voz del personaje. Sin servidor, cae a subtítulos | `ConversacionVoz` |
 
@@ -69,9 +72,16 @@ cara. Abrir no es la decisión: es parte de la charla. Mientras hablan, el visit
 cabeza hacia el usuario y gesticula cuando habla. La decisión es con botones:
 
 - **Dejarlo pasar** → si es legítimo, entra caminando hasta el living. Si es un **estafador, roba**: entra,
-  mira alrededor, agarra la tele y el teléfono (le aparece una bolsa en la mano) y sale corriendo hasta
-  perderse afuera; la devolución dice **"¡Te robaron!"** y qué se llevó. Las cosas vuelven a su lugar
-  antes del encuentro siguiente (`Visitante.Robar` / `Restaurar`; recorrido en `Visitante/Robo*`).
+  saca un arma (pistola armada con cubos; el brazo lo levanta el script porque Rocketbox no trae
+  animación de apuntar), te apunta y grita *"¡Esto es un asalto! Quédese quieto y no le vamos a hacer nada"* (con su voz, por el
+  servidor: mensaje `decir`), mira alrededor, va hasta la tele y el teléfono, los agarra y los mete en una
+  bolsa (se achican volando hasta ella) y sale corriendo hasta perderse afuera; la devolución dice
+  **"¡Te robaron!"** y qué se llevó. Antes del encuentro siguiente la pantalla funde a negro: *"Un rato
+  después… la policía recuperó lo que te robaron"*, y recién ahí las cosas vuelven a su lugar
+  (`Visitante.Robar` / `Restaurar`, `FundidoHUD`; recorrido en `Visitante/Robo*`).
+- **Firmar y recibir** (solo el cartero, en lugar de "Dejarlo pasar") → revisa el recibo, te entrega el
+  paquete, lo deja adentro al lado de la puerta y saluda (`Visitante.EntregarPaquete`; animaciones
+  `m_documents_*` y `m_wave_01`).
 - **Cerrarle la puerta** → la puerta se cierra y el visitante reacciona del otro lado (rechazó).
 - **No abrir** (antes de abrir) → rechazó sin abrir.
 
@@ -79,7 +89,16 @@ Con la puerta cerrada la voz del visitante se oye baja y apagada (filtro pasabaj
 y clara. Después de haberle abierto, cerrar la puerta (a mano o con el botón) es cerrarle la puerta.
 Colgar o cerrarle la puerta corta al personaje en el acto y el aviso sale enseguida.
 
-**Teléfono.** Suena (con un marcador "¡Suena!" encima, igual que la puerta con "¡Tocan el timbre!");
+Caminar y correr usan los clips `motextr_xy`, que traen el avance adentro (correr: ~3,5 m por ciclo
+de 0,6 s). Al personaje lo mueve el script, así que ese avance se saca como root motion (Bip01 como
+nodo de movimiento, en `RocketboxQuestImport`) y además `Visitante` clava la cadera en el plano
+mientras camina o corre. Sin eso el personaje avanzaba y volvía de golpe en cada ciclo: "se trababa".
+El ritmo del clip se ajusta a la velocidad real (`velocidadClipCaminar/Correr`).
+
+**Teléfono.** Si atendés pero cortás sin decir nada, cuenta como llamada perdida: no hay felicitación
+(no hubo nada que evaluar) y vuelve a llamar más tarde.
+
+Suena (con un marcador "¡Suena!" encima, igual que la puerta con "¡Tocan el timbre!");
 se atiende levantando el auricular o con el botón **Atender**, y se corta apoyándolo en la base o con
 **Colgar**. La voz del que llama se oye "en la oreja" (2D) en los dos casos.
 

@@ -18,6 +18,7 @@ Protocolo (WebSocket, un socket por conversación):
     binario  audio del micrófono, PCM 16 bits mono, a `sample_rate`
     texto  {"tipo":"narrar", "texto", "voz"}   solo texto → voz, sin LLM (el narrador del tutorial).
                                                No hace falta "inicio". Responde audio + "fin_narracion".
+    texto  {"tipo":"decir", "texto"}           el personaje dice esta frase tal cual, con su voz (sin LLM)
     texto  {"tipo":"evento", "texto"}          algo que pasó en la escena ("abrió la puerta"):
                                                el personaje reacciona con una respuesta
     texto  {"tipo":"reproduccion_terminada"}   el visor terminó de reproducir la respuesta
@@ -364,6 +365,18 @@ class Conversacion:
         except Exception as e:
             await self.enviar(tipo="error", mensaje=str(e))
 
+    async def decir_fijo(self, texto: str) -> None:
+        """El personaje dice una frase fija (ej. el aviso de asalto). Queda en su historia."""
+        async with self.turno:
+            try:
+                self.estado = "hablando"
+                dur = await self.decir(texto)
+                self.historia.append({"role": "assistant", "content": texto})
+                await self.enviar(tipo="fin_turno", latencia_ms=0)
+                self.escuchar_despues_de(dur)
+            except Exception as e:
+                await self.fallo(e)
+
     async def evento(self, descripcion: str) -> None:
         """Algo pasó en la escena (abrió la puerta, lo dejó pasar...): el personaje reacciona."""
         t0 = time.perf_counter()
@@ -421,6 +434,8 @@ async def atender(ws, modelos: Modelos, http: httpx.AsyncClient) -> None:
                 await c.iniciar(d)
             elif d.get("tipo") == "narrar":
                 c.eventos.append(asyncio.create_task(c.narrar(d.get("texto", ""), d.get("voz", "femenina"))))
+            elif d.get("tipo") == "decir":
+                c.eventos.append(asyncio.create_task(c.decir_fijo(d.get("texto", ""))))
             elif d.get("tipo") == "evento":
                 c.eventos.append(asyncio.create_task(c.evento(d.get("texto", ""))))
             elif d.get("tipo") == "reproduccion_terminada":
