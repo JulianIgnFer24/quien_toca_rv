@@ -60,6 +60,8 @@ MODELO_LLM = os.environ.get("QT_MODELO", "qwen3:4b-instruct-2507-q4_K_M")
 HILOS = int(os.environ.get("QT_HILOS", "4"))
 FS = 16000  # VAD y Parakeet trabajan a 16 kHz
 
+# Alias de voz → carpeta en ./modelos. Además se acepta el nombre de cualquier voz de Piper descargada
+# ("es_ES-davefx-medium"), con el hablante opcional después de '#' ("es_ES-sharvard-medium#0").
 VOCES = {
     "femenina": "vits-piper-es_AR-daniela-high",
     "masculina": "vits-piper-es_MX-ald-medium",
@@ -131,7 +133,7 @@ class Modelos:
     def __init__(self) -> None:
         t = time.perf_counter()
         self.stt = cargar_stt()
-        self.tts = {k: cargar_tts(v) for k, v in VOCES.items()}
+        self.tts = {v: cargar_tts(v) for v in VOCES.values()}  # las demás voces se cargan al usarlas
         self.vad = config_vad()
         log.info("modelos cargados en %.1f s", time.perf_counter() - t)
 
@@ -141,8 +143,23 @@ class Modelos:
         self.stt.decode_stream(s)
         return s.result.text.strip()
 
+    def voz(self, nombre: str) -> tuple[sherpa_onnx.OfflineTts, int]:
+        """Devuelve (modelo, hablante) para una voz: alias, nombre de Piper o 'nombre#hablante'."""
+        nombre, _, sid = (nombre or "masculina").partition("#")
+        carpeta = VOCES.get(nombre, f"vits-piper-{nombre}")
+        if carpeta not in self.tts:
+            if not (MODELOS / carpeta).exists():
+                log.warning("no está la voz %r; uso la masculina por defecto", nombre)
+                carpeta = VOCES["masculina"]
+            else:
+                t = time.perf_counter()
+                self.tts[carpeta] = cargar_tts(carpeta)
+                log.info("voz %s cargada en %.1f s", carpeta, time.perf_counter() - t)
+        return self.tts[carpeta], int(sid) if sid.isdigit() else 0
+
     def sintetizar(self, texto: str, voz: str) -> tuple[bytes, int, int]:
-        a = self.tts.get(voz, self.tts["masculina"]).generate(texto, sid=0, speed=1.0)
+        modelo, sid = self.voz(voz)
+        a = modelo.generate(texto, sid=sid, speed=1.0)
         pcm = (np.clip(np.asarray(a.samples, dtype=np.float32), -1, 1) * 32767).astype("<i2")
         return pcm.tobytes(), a.sample_rate, len(pcm)
 

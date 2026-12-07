@@ -75,7 +75,9 @@ cabeza hacia el usuario y gesticula cuando habla. La decisión es con botones:
 - **Cerrarle la puerta** → la puerta se cierra y el visitante reacciona del otro lado (rechazó).
 - **No abrir** (antes de abrir) → rechazó sin abrir.
 
-Cerrar la puerta a mano con el picaporte no decide nada: siguen hablando a través de ella.
+Con la puerta cerrada la voz del visitante se oye baja y apagada (filtro pasabajos); al abrir, fuerte
+y clara. Después de haberle abierto, cerrar la puerta (a mano o con el botón) es cerrarle la puerta.
+Colgar o cerrarle la puerta corta al personaje en el acto y el aviso sale enseguida.
 
 **Teléfono.** Suena (con un marcador "¡Suena!" encima, igual que la puerta con "¡Tocan el timbre!");
 se atiende levantando el auricular o con el botón **Atender**, y se corta apoyándolo en la base o con

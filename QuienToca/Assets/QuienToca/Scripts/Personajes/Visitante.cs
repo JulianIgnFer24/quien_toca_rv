@@ -48,6 +48,35 @@ namespace QuienToca
         readonly List<Renderer> ocultos = new();
         readonly List<string> robado = new();
 
+        // Voz a través de la puerta: con la puerta cerrada se oye más baja y apagada (sin agudos).
+        AudioLowPassFilter filtro;
+        float amortiguado = 1f, amortiguadoObjetivo = 1f;
+        const float CorteCerrada = 900f, CorteAbierta = 22000f, VolumenCerrada = 0.45f;
+
+        void Awake()
+        {
+            // TryGetComponent y no '??': en el editor GetComponent devuelve un "falso nulo" que '??' no detecta.
+            if (!voz.TryGetComponent(out filtro)) filtro = voz.gameObject.AddComponent<AudioLowPassFilter>();
+            AplicarAmortiguado();
+        }
+
+        /// <summary>La puerta se cerró (true) o se abrió (false): cambia cómo suena la voz, con transición.</summary>
+        public void PuertaCerrada(bool cerrada) => amortiguadoObjetivo = cerrada ? 1f : 0f;
+
+        void Update()
+        {
+            if (Mathf.Approximately(amortiguado, amortiguadoObjetivo)) return;
+            amortiguado = Mathf.MoveTowards(amortiguado, amortiguadoObjetivo, Time.deltaTime / 0.6f);
+            AplicarAmortiguado();
+        }
+
+        void AplicarAmortiguado()
+        {
+            // Interpolación logarítmica del corte (el oído percibe así las frecuencias).
+            filtro.cutoffFrequency = Mathf.Exp(Mathf.Lerp(Mathf.Log(CorteAbierta), Mathf.Log(CorteCerrada), amortiguado));
+            voz.volume = Mathf.Lerp(1f, VolumenCerrada, amortiguado);
+        }
+
         public void Aparecer(CasoEncuentro caso)
         {
             Irse();

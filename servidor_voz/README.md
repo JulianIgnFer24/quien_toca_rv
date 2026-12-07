@@ -14,7 +14,7 @@ micrófono ──PCM16──▶ Silero VAD v5 ──▶ Parakeet TDT 0.6B v3 ─
 | Detección de voz | Silero VAD v5 | sherpa-onnx (CPU) | 2 MB |
 | Transcripción | NVIDIA Parakeet TDT 0.6B v3, int8 | sherpa-onnx (CPU) | 640 MB |
 | Personaje | Qwen3 4B Instruct 2507, Q4_K_M | Ollama (GPU) | 2,5 GB |
-| Voz | Piper es_AR-daniela-high (femenina), es_MX-ald-medium (masculina) | sherpa-onnx (CPU) | 210 MB |
+| Voz | Piper: una voz por personaje (es_AR-daniela, es_MX-ald, es_ES-davefx, es_MX-claude, es_ES-miro, es_ES-sharvard) | sherpa-onnx (CPU) | ~490 MB |
 
 El mismo LLM hace una segunda consulta corta, en paralelo con la respuesta (no suma latencia),
 con el **objetivo** del caso que manda Unity: decide si lo último que dijo el usuario le entregó al
@@ -75,6 +75,13 @@ tratar de usted y no decir malas palabras.
 
 El VAD guarda 300 ms de audio previo a cada frase (`PREROLL`): sin eso se comía la primera
 palabra ("¿Quién es?").
+
+## Voces
+
+El campo `voz` del `inicio` acepta un alias (`masculina`, `femenina`) o el nombre de cualquier voz de
+Piper descargada en `./modelos`, con el hablante opcional después de `#` (`es_ES-sharvard-medium#0`).
+Las dos de alias se cargan al arrancar; las demás, la primera vez que se usan (~0,5 s). Cada caso
+de Unity elige la suya en `CasoEncuentro.vozPiper`.
 
 ## Latencia medida
 

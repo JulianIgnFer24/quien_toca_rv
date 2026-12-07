@@ -79,6 +79,7 @@ namespace QuienToca
         RegistroDecision actual;
         Decision? decision;
         bool conversando;
+        bool cortarYa; // colgó o le cerró la puerta: se deja de escuchar al personaje y el aviso sale enseguida
         float inicioCaso, inicioCharla;
         string ultimaFrase = "", estadoVoz = "";
 
@@ -111,7 +112,7 @@ namespace QuienToca
             puerta.alAbrir.AddListener(AlAbrirPuerta);
             puerta.alCerrar.AddListener(AlCerrarPuerta);
             telefono.alAtender.AddListener(Atendio);
-            telefono.alColgar.AddListener(() => { if (casoActual?.canal == Canal.Telefono) Decidir(Decision.Rechazo); });
+            telefono.alColgar.AddListener(() => { if (casoActual?.canal == Canal.Telefono) Rechazar(); });
             mirilla.AlMirar += () => { if (casoActual?.canal == Canal.Puerta) EmpezarCharla(visitante.Voz); };
 
             // Con tutorial, es el tutorial quien llama a EmpezarPartida() al terminar.
@@ -151,7 +152,7 @@ namespace QuienToca
 
         IEnumerator Encuentro(CasoEncuentro caso)
         {
-            casoActual = caso; decision = null; conversando = false; inicioCaso = Time.time;
+            casoActual = caso; decision = null; conversando = false; cortarYa = false; inicioCaso = Time.time;
             actual = new RegistroDecision { caso = caso };
             registro.Add(actual);
 
@@ -160,9 +161,10 @@ namespace QuienToca
 
             decision ??= Decision.NoAtendio;
             panelDecision.Ocultar();
-            // Que el personaje termine de reaccionar ("¡Bueno, gracias!", "¡Ya se va a arrepentir!").
+            // Si confió (lo dejó pasar, le dio los datos), el personaje termina su frase ("¡Gracias, permiso!").
+            // Si colgó o le cerró la puerta, se corta en el acto: no se lo escucha más.
             float t = Time.time;
-            while (conversando && conversacion.Ocupado && Time.time - t < esperaUltimaFrase) yield return null;
+            while (!cortarYa && conversando && conversacion.Ocupado && Time.time - t < esperaUltimaFrase) yield return null;
             conversacion.Terminar();
             subtitulos.Ocultar();
 
@@ -175,8 +177,8 @@ namespace QuienToca
             {
                 // Que termine de entrar, o de robar y escaparse (un robo completo dura unos 25 s).
                 float t0 = Time.time;
-                while ((visitante.Caminando || visitante.Robando) && Time.time - t0 < 45f) yield return null;
-                yield return new WaitForSeconds(1.5f);
+                while (!cortarYa && (visitante.Caminando || visitante.Robando) && Time.time - t0 < 45f) yield return null;
+                if (!cortarYa) yield return new WaitForSeconds(1.5f);
                 visitante.Irse();
                 puerta.Cerrar();
             }
@@ -189,6 +191,7 @@ namespace QuienToca
         {
             puerta.Cerrar();
             visitante.Aparecer(casoActual);
+            visitante.PuertaCerrada(true);
             Ubicar(panelDecision, anclaPuerta);
             Ubicar(subtitulos, anclaSubtitulosPuerta);
             MostrarPanelPuerta();
@@ -228,6 +231,7 @@ namespace QuienToca
         void AlAbrirPuerta()
         {
             if (casoActual?.canal != Canal.Puerta || decision != null) return;
+            visitante.PuertaCerrada(false); // cara a cara: se lo oye fuerte y claro
             actual.abrio = true;
             bool yaHablaban = conversando;
             EmpezarCharla(visitante.Voz);
@@ -238,18 +242,17 @@ namespace QuienToca
 
         void AlCerrarPuerta()
         {
-            // Cerrar a mano (con el picaporte) no decide nada: siguen hablando a través de la puerta.
-            if (casoActual?.canal != Canal.Puerta || decision != null) return;
-            conversacion.Evento("El dueño de casa volvió a cerrar la puerta. Siguen hablando a través de ella.");
-            MostrarPanelPuerta();
+            visitante.PuertaCerrada(true);
+            // Después de haberle abierto, cerrar la puerta (a mano o con el botón) es cerrarle la puerta.
+            if (casoActual?.canal != Canal.Puerta || decision != null || !actual.abrio) return;
+            CerrarleLaPuerta();
         }
 
         void NoAbrir()
         {
             if (decision != null) return;
-            if (conversando) conversacion.Evento("El dueño de casa te dice que no te va a abrir y que te vayas.");
             visitante.Estado("Irse");
-            Decidir(Decision.Rechazo);
+            Rechazar();
         }
 
         void DejarPasar() => DejarPasar(porVoz: false);
@@ -269,10 +272,18 @@ namespace QuienToca
         void CerrarleLaPuerta()
         {
             if (decision != null) return;
-            Decidir(Decision.Rechazo); // antes de cerrar, así AlCerrarPuerta no lo toma como "cerró a mano"
-            conversacion.Evento("El dueño de casa te cerró la puerta en la cara y no te va a atender más.");
+            Rechazar(); // antes de cerrar, así AlCerrarPuerta no lo procesa dos veces
             puerta.Cerrar();
             visitante.Estado("Irse");
+        }
+
+        /// <summary>Cortó (colgó, no abrió, le cerró la puerta): fin inmediato, sin esperar al personaje.</summary>
+        void Rechazar()
+        {
+            if (casoActual == null || decision != null) return;
+            cortarYa = true;
+            conversacion.Terminar(); // deja de sonar ya
+            Decidir(Decision.Rechazo);
         }
 
         bool CercaDeLaPuerta()
@@ -306,7 +317,7 @@ namespace QuienToca
         {
             if (casoActual?.canal != Canal.Telefono) return;
             panelDecision.Mostrar("En la llamada", "Hablá con quien llama: lo que le digas cuenta. Para cortar, tocá Colgar o apoyá el auricular en la base.",
-                ("Colgar", () => { telefono.Colgar(); Decidir(Decision.Rechazo); }));
+                ("Colgar", () => { telefono.Colgar(); Rechazar(); }));
             EmpezarCharla(telefono.Altavoz);
         }
 

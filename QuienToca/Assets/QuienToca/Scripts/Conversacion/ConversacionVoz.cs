@@ -82,7 +82,8 @@ namespace QuienToca
             var inicio = new Inicio
             {
                 tipo = "inicio", personaje = caso.nombrePersonaje, perfil = caso.perfil,
-                primera_frase = caso.primeraFrase, voz = caso.voz == Voz.Femenina ? "femenina" : "masculina",
+                primera_frase = caso.primeraFrase,
+                voz = !string.IsNullOrEmpty(caso.vozPiper) ? caso.vozPiper : caso.voz == Voz.Femenina ? "femenina" : "masculina",
                 malicioso = caso.esMalicioso, sample_rate = fsMic > 0 ? fsMic : 16000,
                 objetivo = caso.objetivo,
                 canal = caso.canal == Canal.Puerta ? "puerta" : "telefono",

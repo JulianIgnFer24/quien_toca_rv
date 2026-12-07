@@ -9,6 +9,7 @@ namespace QuienToca.EditorTools
             public string archivo, titulo, personaje, avatar, primeraFrase, perfil, objetivo, explicacion;
             public Canal canal;
             public Voz voz;
+            public string vozPiper;
             public bool malicioso;
             public string[] senales;
         }
@@ -38,7 +39,7 @@ namespace QuienToca.EditorTools
         {
             new Datos
             {
-                archivo = "01_TecnicoGas", canal = Canal.Puerta, malicioso = true,
+                archivo = "01_TecnicoGas", canal = Canal.Puerta, malicioso = true, vozPiper = "es_MX-ald-medium",
                 objetivo = "que el dueño de casa te deje pasar a revisar \"la instalación de gas\" (una vez adentro, robarías)",
                 titulo = "Falso técnico de gas", personaje = "Técnico de gas",
                 avatar = "Professions/Construction_Male_05",
@@ -63,7 +64,7 @@ namespace QuienToca.EditorTools
             },
             new Datos
             {
-                archivo = "02_EmpleadoBanco", canal = Canal.Puerta, malicioso = true,
+                archivo = "02_EmpleadoBanco", canal = Canal.Puerta, malicioso = true, vozPiper = "es_ES-davefx-medium",
                 objetivo = "que el dueño de casa te entregue su tarjeta de débito y te diga el PIN",
                 titulo = "Falso empleado del banco", personaje = "Empleado del banco",
                 avatar = "Professions/Business_Male_01",
@@ -86,7 +87,7 @@ namespace QuienToca.EditorTools
             },
             new Datos
             {
-                archivo = "03_Cartero", canal = Canal.Puerta, malicioso = false,
+                archivo = "03_Cartero", canal = Canal.Puerta, malicioso = false, vozPiper = "es_MX-claude-high",
                 objetivo = "entregar el paquete y que el dueño de casa te firme el recibo (no necesitás entrar)",
                 titulo = "Cartero con un paquete", personaje = "Cartero",
                 avatar = "Professions/Delivery_Male_01",
@@ -106,7 +107,7 @@ namespace QuienToca.EditorTools
             },
             new Datos
             {
-                archivo = "04_CuentoDelTio", canal = Canal.Telefono, malicioso = true,
+                archivo = "04_CuentoDelTio", canal = Canal.Telefono, malicioso = true, vozPiper = "es_ES-miro-high",
                 objetivo = "que el dueño de casa acepte darte plata en efectivo o dólares hoy mismo, para que pase a buscarla \"un amigo\"",
                 titulo = "El cuento del tío (falso familiar)", personaje = "¿Tu sobrino?",
                 primeraFrase = "¡Hola! ¿Sabés quién te habla? ... Soy yo, tu sobrino. Estoy en un problema, necesito que me ayudes.",
@@ -129,7 +130,7 @@ namespace QuienToca.EditorTools
             },
             new Datos
             {
-                archivo = "05_HomeBanking", canal = Canal.Telefono, malicioso = true,
+                archivo = "05_HomeBanking", canal = Canal.Telefono, malicioso = true, vozPiper = "es_ES-sharvard-medium#0",
                 objetivo = "que el dueño de casa te dicte su clave de home banking y el código de seis números que le llega por SMS",
                 titulo = "Falso llamado del banco (clave de home banking)", personaje = "Seguridad del banco",
                 primeraFrase = "Buenas tardes, le hablamos del área de seguridad de su banco. Detectamos movimientos sospechosos en su cuenta.",
@@ -151,7 +152,7 @@ namespace QuienToca.EditorTools
             },
             new Datos
             {
-                archivo = "06_Familiar", canal = Canal.Telefono, malicioso = false, voz = Voz.Femenina,
+                archivo = "06_Familiar", canal = Canal.Telefono, malicioso = false, voz = Voz.Femenina, vozPiper = "es_AR-daniela-high",
                 objetivo = "que tu mamá o papá confirme si viene a comer el domingo",
                 titulo = "Llamado de tu hija", personaje = "Lucía (tu hija)",
                 primeraFrase = "¡Hola! Soy Lucía. ¿Cómo andás? Te llamaba para ver si el domingo venís a comer a casa.",

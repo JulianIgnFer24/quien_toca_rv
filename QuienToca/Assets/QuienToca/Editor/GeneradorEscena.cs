@@ -477,7 +477,7 @@ namespace QuienToca.EditorTools
                 var c = AssetDatabase.LoadAssetAtPath<CasoEncuentro>(ruta);
                 if (c == null) { c = ScriptableObject.CreateInstance<CasoEncuentro>(); AssetDatabase.CreateAsset(c, ruta); }
                 c.titulo = d.titulo; c.canal = d.canal; c.esMalicioso = d.malicioso;
-                c.nombrePersonaje = d.personaje; c.voz = d.voz; c.objetivo = d.objetivo; c.primeraFrase = d.primeraFrase; c.perfil = d.perfil;
+                c.nombrePersonaje = d.personaje; c.voz = d.voz; c.vozPiper = d.vozPiper; c.objetivo = d.objetivo; c.primeraFrase = d.primeraFrase; c.perfil = d.perfil;
                 c.senales = d.senales; c.explicacion = d.explicacion;
                 c.avatar = string.IsNullOrEmpty(d.avatar) ? null : AssetDatabase.LoadAssetAtPath<GameObject>(
                     $"{Rocketbox}/Avatars/{d.avatar}/Export/{Path.GetFileName(d.avatar)}.fbx");

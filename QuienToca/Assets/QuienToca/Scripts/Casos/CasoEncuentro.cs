@@ -24,6 +24,8 @@ namespace QuienToca
         public GameObject avatar;
         [Tooltip("Voz de Piper con la que habla en el servidor de voz.")]
         public Voz voz = Voz.Masculina;
+        [Tooltip("Voz de Piper propia del personaje (ej. \"es_ES-davefx-medium\" o \"es_ES-sharvard-medium#0\"). Vacío: la de su género.")]
+        public string vozPiper;
         [TextArea(2, 4)] public string primeraFrase;
         [TextArea(6, 20)] public string perfil;
         [Tooltip("Qué quiere conseguir el personaje. El servidor de voz lo usa para insistir y para detectar si el usuario se lo dio.")]
