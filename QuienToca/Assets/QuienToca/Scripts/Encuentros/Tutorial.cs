@@ -21,7 +21,8 @@ namespace QuienToca
 
         struct Paso
         {
-            public string titulo, texto;
+            public string titulo, texto, textoPC; // textoPC: jugando con mouse y teclado (si no, el mismo texto)
+            public string Texto => ModoPC.Activo && textoPC != null ? textoPC : texto;
             public bool esperaNota;
         }
 
@@ -40,6 +41,9 @@ namespace QuienToca
                 texto = "Sobre la mesa ratona hay una nota con lo que sabés de hoy.\n\n" +
                         "Agarrala con el botón del costado del control (o cerrando la mano) y tocá <b>Leer</b> " +
                         "o apretá el gatillo: la nota se pone frente a tus ojos. Cuando termines, tocá <b>Dejar</b>.",
+                textoPC = "Sobre la mesa ratona hay una nota con lo que sabés de hoy.\n\n" +
+                          "Apuntale con la mira y hacé clic: la nota se pone frente a tus ojos. " +
+                          "Cuando termines, hacé clic de nuevo o tocá <b>Dejar</b>.",
                 esperaNota = true,
             },
             new Paso
@@ -47,6 +51,8 @@ namespace QuienToca
                 titulo = "Cómo moverte",
                 texto = "Para caminar, usá el joystick izquierdo. Para girar, el derecho.\n\n" +
                         "También podés apuntar al piso, empujar el joystick hacia adelante y soltarlo para aparecer ahí.",
+                textoPC = "Para caminar, usá las teclas W, A, S y D (o las flechas). Para mirar, mové el mouse.\n\n" +
+                          "Con un clic agarrás o apretás lo que está en la mira: el picaporte, el teléfono, los botones.",
             },
             new Paso
             {
@@ -84,16 +90,16 @@ namespace QuienToca
             panel.transform.SetPositionAndRotation(ancla.position, ancla.rotation);
             bool ultimo = i == Pasos.Length - 1;
             var siguiente = ultimo ? ("Empezar", (System.Action)Terminar) : ("Siguiente", (System.Action)(() => Mostrar(indice + 1)));
-            var repetir = ("Repetir", (System.Action)(() => narrador.Decir(Pasos[indice].texto)));
+            var repetir = ("Repetir", (System.Action)(() => narrador.Decir(Pasos[indice].Texto)));
 
             if (p.esperaNota && !notaLeida)
             {
-                panel.Mostrar(p.titulo, p.texto, repetir, ("Ya la leí", (System.Action)(() => Mostrar(indice + 1))));
+                panel.Mostrar(p.titulo, p.Texto, repetir, ("Ya la leí", (System.Action)(() => Mostrar(indice + 1))));
                 anim = StartCoroutine(EsperarNota());
             }
-            else panel.Mostrar(p.titulo, p.texto, repetir, siguiente);
+            else panel.Mostrar(p.titulo, p.Texto, repetir, siguiente);
 
-            narrador.Decir(p.titulo + ". " + p.texto);
+            narrador.Decir(p.titulo + ". " + p.Texto);
         }
 
         IEnumerator EsperarNota()

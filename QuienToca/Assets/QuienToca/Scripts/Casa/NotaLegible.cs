@@ -91,6 +91,8 @@ namespace QuienToca
             var adelante = Vector3.ProjectOnPlane(cabeza.forward, Vector3.up).normalized;
             if (adelante.sqrMagnitude < 0.01f) adelante = cabeza.forward;
             var pos = cabeza.position + adelante * distanciaLectura + Vector3.down * bajoLosOjos;
+            // En la PC la cabeza no se mueve sola: la nota va justo adonde se mira, al centro de la pantalla.
+            if (ModoPC.Activo) pos = cabeza.position + cabeza.forward * distanciaLectura;
             // El texto está en la cara de arriba del papel (+Y local), con el renglón de arriba hacia +Z local:
             // +Y mira a los ojos y +Z apunta hacia arriba.
             var haciaOjos = (cabeza.position - pos).normalized;
@@ -138,6 +140,9 @@ namespace QuienToca
         /// <summary>Controles del Quest (OpenXR) y del simulador de XRI: los nombres cambian, se prueban todos.</summary>
         static bool AlgunBotonApretado()
         {
+            // En la PC, cualquier clic (con el mouse capturado por el juego).
+            if (ModoPC.Activo && Mouse.current != null && Cursor.lockState == CursorLockMode.Locked
+                && (Mouse.current.leftButton.wasPressedThisFrame || Mouse.current.rightButton.wasPressedThisFrame)) return true;
             foreach (var d in InputSystem.devices)
             {
                 if (d is not UnityEngine.InputSystem.XR.XRController) continue;
@@ -155,7 +160,9 @@ namespace QuienToca
             // Leyendo: "Dejar" va más lejos y más abajo que la hoja, donde llega el rayo del control (pegado a la
             // cara quedaba detrás de la mano y no se podía tocar). Agarrada: "Leer" flota arriba de la hoja.
             Vector3 pos;
-            if (Leyendo)
+            if (Leyendo && ModoPC.Activo) // debajo de la hoja, siguiendo la mirada
+                pos = cabeza.position + cabeza.forward * 0.6f - cabeza.up * 0.19f;
+            else if (Leyendo)
             {
                 var adelante = Vector3.ProjectOnPlane(cabeza.forward, Vector3.up).normalized;
                 pos = cabeza.position + adelante * 0.6f + Vector3.down * 0.3f;

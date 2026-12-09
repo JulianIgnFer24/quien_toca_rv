@@ -30,7 +30,8 @@ reproducible y queda documentada en código.
 | Teléfono fijo | Base + auricular agarrable sobre una mesita junto a la puerta. Levantar = atender, apoyar en la base = colgar | `Telefono` |
 | Visitante | Avatar Rocketbox del caso en el porche, con animaciones (tocar, esperar, hablar, irse) | `Visitante` |
 | Jugador | *XR Origin (XR Rig)* de los samples de XRI, mirando a la puerta. Piso interior teletransportable | — |
-| Simulador | *XR Interaction Simulator* para probar en el editor sin visor (se destruye en el build) | `SoloEnEditor` |
+| Manos | En lugar de los controles del Quest se ven dos manos (modelo de XR Hands) que cierran los dedos con el agarre y el gatillo | `Manos`, `Mano` |
+| Modo PC | Sin visor se juega con mouse y teclado (ver abajo) | `ModoPC` |
 | Paneles | Canvas en el mundo armados por código: inicio, decisión y devolución. Crecen con el texto; la devolución sale **verde** si acertaste y **roja** si no, con un sonido | `PanelMundo` |
 | Subtítulos | Fijos en la pantalla (colgados de la cámara, abajo al centro, dibujados encima de todo): quién habla, lo que dijo (se desvanece solo) y el aviso "• te escucha: hablá" | `SubtitulosHUD` |
 | Final | Atardecer, resumen renglón por renglón, 0–3 estrellas, confeti y fanfarria, el narrador lo dice; "Repasar consejos" / "Jugar de nuevo" | `FinalPartida` |
@@ -63,6 +64,38 @@ en sintonía con los perfiles:
 | La empresa de gas avisa por carta antes; no llegó ninguna | el falso técnico de gas |
 | El banco nunca pide claves ni códigos | el falso empleado y el falso llamado del banco |
 | Familia: hija Lucía, nietos Tomi y Sofi, sobrina Carla | el "cuento del tío" (no hay sobrino) |
+
+### Jugar en la PC (sin visor)
+
+Si no hay un visor conectado (en el editor, o en un build de escritorio), `ModoPC` toma el control:
+
+| Tecla | Qué hace |
+|---|---|
+| Mouse | Mirar |
+| W A S D / flechas | Caminar (al primer paso se levanta del sillón) |
+| Clic | Agarrar o apretar lo que está en la mira: botones, picaporte. Sobre la nota la lee; sobre el auricular atiende o cuelga |
+| Clic derecho | "Usar" lo que se tiene agarrado (el gatillo del Quest) |
+| Esc | Soltar el mouse (clic para volver a jugar) |
+
+La mira es un punto en el centro que se agranda y se pone amarillo sobre algo que se puede usar.
+Por dentro es un `XRRayInteractor` pegado a la cámara y manejado por el mouse, así que todo lo que
+anda con el rayo del control del Quest anda igual con el mouse. El tutorial cambia el texto de los
+pasos de controles. Para forzar el modo PC aunque haya visor: argumento `-pc`.
+
+Build de escritorio (Linux): menú **Quien Toca → Build para PC (Linux)**, o
+
+```bash
+unity run QuienToca -- -buildTarget Linux64 -executeMethod QuienToca.EditorTools.ConstruirPC.Run -salida ../Builds/PC
+```
+
+Con `-desarrollo` sale un build de desarrollo que trae una prueba automática: `./QuienToca.x86_64 -pruebaPC <carpeta>`
+simula mouse y teclado, recorre el principio del tutorial, saca capturas y deja el resultado en el `Player.log`
+(`[PruebaPC] OK/FALLA ...`).
+
+Las manos se pueden revisar sin visor con `CapturasManos.cs`
+(`-executeMethod QuienToca.EditorTools.CapturasManos.Run -capturasOut <carpeta>`). Su pose sobre el
+control (`Manos.posEnControl` / `rotEnControl`) está ajustada a ojo contra el modelo del control de
+XRI: conviene revisarla con el visor puesto.
 
 ### Cómo se juega cada encuentro
 
@@ -145,7 +178,7 @@ Para revisar la escena sin visor: `CapturasEscena.cs` saca capturas desde puntos
 - Features OpenXR: Meta Quest Support, Oculus Touch, Hand Interaction, Hand Tracking
   Subsystem, Meta Hand Tracking Aim.
 - Importa los samples de XRI *Starter Assets* (XR Origin, acciones) y
-  *XR Interaction Simulator* (probar en el editor sin visor: en Linux no hay Quest Link).
+  *XR Interaction Simulator* (ya no se usa en la escena: sin visor se juega con `ModoPC`).
 
 ## Personajes: Microsoft Rocketbox
 

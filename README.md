@@ -60,12 +60,13 @@ Todo corre local: el visor manda el audio del micrófono a la PC por la red y re
      <https://github.com/microsoft/Microsoft-Rocketbox> (MIT).
 
 4. Para jugar en el visor: abrir el puerto 8765 en la PC (`sudo ufw allow 8765/tcp`) y poner su IP en
-   `ConversacionVoz.urlServidor`. En el editor se prueba con el XR Interaction Simulator y el micrófono
+   `ConversacionVoz.urlServidor`. Sin visor (en el editor o con un build de escritorio) se juega con mouse y teclado y el micrófono
    de la PC.
 
 ## Licencias de terceros
 
 - Avatares y animaciones: [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT).
+- Modelos de las manos: sample *Hand Visualizer* del paquete XR Hands de Unity (Unity Companion License).
 - Casa y muebles: [Furnished Cabin](https://assetstore.unity.com/packages/3d/environments/urban/furnished-cabin-71426) (Unity Asset Store EULA, no incluido).
 - Modelos de voz y lenguaje (se bajan aparte): Silero VAD (MIT), NVIDIA Parakeet TDT 0.6B v3 (CC-BY-4.0),
   Qwen3-4B-Instruct-2507 (Apache-2.0), voces de Piper (ver cada modelo).

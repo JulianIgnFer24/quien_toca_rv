@@ -33,3 +33,6 @@ QuienToca/Assets/ThirdParty/Rocketbox/Animations/*/*
 # Volcados de memoria de Unity cuando se cae
 mono_crash.*
 *.blob
+
+# Builds de escritorio
+/Builds/

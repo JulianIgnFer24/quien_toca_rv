@@ -39,7 +39,7 @@ namespace QuienToca.EditorTools
         }
 
         const string XriStarter = "Assets/Samples/XR Interaction Toolkit/3.6.0/Starter Assets/Prefabs/XR Origin (XR Rig).prefab";
-        const string XriSimulador = "Assets/Samples/XR Interaction Toolkit/3.6.0/XR Interaction Simulator/XR Interaction Simulator.prefab";
+        const string ManoIzq = "Assets/QuienToca/Manos/LeftHand.fbx", ManoDer = "Assets/QuienToca/Manos/RightHand.fbx";
 
         // Medidas relevadas de PFB_Building_Full (ver Relevamiento.cs). El frente mira a +Z.
         static readonly Vector3 CentroPuerta = new(-1.86f, 0f, 5.34f);
@@ -504,8 +504,13 @@ namespace QuienToca.EditorTools
             var rig = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(XriStarter));
             rig.transform.SetPositionAndRotation(posSillon, Quaternion.LookRotation(dirSillon));
 
-            var sim = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(XriSimulador));
-            if (sim != null) sim.AddComponent<SoloEnEditor>();
+            // Sin visor se juega con mouse y teclado (ModoPC). En el visor y en la PC se ven dos manos, no los controles.
+            rig.AddComponent<ModoPC>();
+            var manos = new SerializedObject(rig.AddComponent<Manos>());
+            manos.FindProperty("modeloIzquierda").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>(ManoIzq);
+            manos.FindProperty("modeloDerecha").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>(ManoDer);
+            manos.FindProperty("piel").objectReferenceValue = Material("Piel", new Color(0.86f, 0.66f, 0.54f), 0.35f);
+            manos.ApplyModifiedPropertiesWithoutUndo();
 
             // Piso teletransportable del interior (invisible).
             var piso = new GameObject("PisoTeletransporte");
